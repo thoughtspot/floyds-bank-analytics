@@ -46,7 +46,12 @@ size itself, and its title, chips, legend, axis and footer need up to ~670px), l
 client-only (next/dynamic with ssr: false) and mounted only once the SDK init that
 app/components/thoughtspot/ThoughtSpotInit.tsx runs has finished (expose a shared "ready"
 promise if there isn't one; keep a single init call); if the embed reports a fatal error,
-show a one-line message in the card instead. Tell the model in the system prompt that the
+show a one-line message in the card instead. Keep the embed's props and handlers stable:
+the SDK's React components deep-compare their props and destroy and rebuild the iframe when
+one changes, and a new function never compares equal, so an inline handler makes the chart
+reload on every streamed word and keystroke and never finish drawing. Memoize the message
+object (useMemo), make every on* handler a useCallback or module constant, and size the
+component with className "h-full w-full" and style { height: "100%", width: "100%" }. Tell the model in the system prompt that the
 chart appears under its reply automatically, so it gives the headline and two or three key
 points and doesn't repeat the data as a table unless asked.
 Layout: the chat is a full-height drawer on the right (app/components/scout/ScoutChat.tsx)
