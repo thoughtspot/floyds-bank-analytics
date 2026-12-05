@@ -5,9 +5,9 @@ import { ArrowRightIcon, SparkleIcon } from "../icons";
 import { useScout } from "./ScoutProvider";
 
 const SUGGESTIONS = [
-  "Which regions grew savings balances fastest?",
-  "Card balances by credit rating",
-  "Average savings balance by customer age group",
+  "How have savings and checking balances trended this year?",
+  "Savings balance by state",
+  "Platinum card balances by credit rating and age group",
 ] as const;
 
 export default function ScoutBar() {

@@ -200,6 +200,7 @@ export default function LiveboardEmbedView({
         updatedSpotterChatPrompt
         spotterExperienceVersion={SpotterExperienceVersion.SPOTTER_2026_11}
         enableLiveboardDataCache
+        enable2ColumnLayout
         spotterViz={SPOTTER_VIZ}
         spotterChatConfig={SPOTTER_CHAT}
         className="h-full w-full"
