@@ -8,10 +8,10 @@ export const metadata: Metadata = {
 };
 
 const SUGGESTED_QUESTIONS = [
-  "Which regions grew savings balances fastest?",
+  "How have savings and checking balances trended this year?",
+  "Savings balance by state",
+  "Mortgage balance by customer age group",
   "Card balances by credit rating",
-  "Average savings balance by customer age group",
-  "Mortgage balances by customer region",
 ] as const;
 
 /**

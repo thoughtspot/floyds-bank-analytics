@@ -10,9 +10,9 @@ import Markdown from "./Markdown";
 const ScoutAnswerChart = dynamic(() => import("./ScoutAnswerChart"), { ssr: false });
 
 const STARTERS = [
-  "How did customer deposits change this quarter?",
-  "Which card categories grew fastest?",
-  "Show small business clients by region",
+  "Which age groups hold the most savings?",
+  "Top 10 states by mortgage balance",
+  "Credit card balances by age group and gender",
 ] as const;
 
 /** Elements marked with this attribute open or toggle the chat themselves. */
