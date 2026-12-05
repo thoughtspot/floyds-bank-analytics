@@ -1,0 +1,15 @@
+{
+  "enabledMcpjsonServers": ["SpotterCode"],
+  "permissions": {
+    "allow": [
+      "mcp__SpotterCode",
+      "Bash(npx tsc --noEmit)",
+      "Bash(npx eslint:*)",
+      "Bash(npm run lint)",
+      "Bash(node scripts/model-columns.mjs:*)",
+      "Bash(node scripts/test-scout-stream.mjs:*)",
+      "Bash(node --no-warnings scripts/test-table-data.mjs)",
+      "Bash(curl -s http://localhost:3000/:*)"
+    ]
+  }
+}

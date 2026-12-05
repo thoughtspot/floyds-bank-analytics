@@ -2,20 +2,19 @@ On the Bankalytics AI page (app/ai/page.tsx), replace the placeholder with an em
 
 Requirements:
 
-- Reuse the existing trusted-auth token endpoint. Initialize the SDK once from a shared, idempotent module that's only loaded in the browser (next/dynamic, ssr: false).
+- Reuse the existing SDK setup: app/components/thoughtspot/sdk.ts already runs init() once with the trusted-auth token endpoint. Load the embed with next/dynamic (ssr: false), await thoughtSpotReady() from sdk.ts before rendering it, and use EmbedStatus (app/components/thoughtspot/EmbedStatus.tsx) for the loading and error states. Don't add another init() call.
 - Use the Spotter 3 chat: set updatedSpotterChatPrompt: true and spotterExperienceVersion: SPOTTER_2026_11.
 - On the server, look up the 'Banking' model by exact name with findModelIdByName from lib/thoughtspot/rest.ts (from prompt 2) and pass its id as worksheetId, with disableSourceSelection: true. Wrap the server fetch in <Suspense>.
 - Enable the chat history sidebar with spotterSidebarConfig: enablePastConversationsSidebar: true, collapsed by default, title 'Chat history', new-chat button 'New conversation'.
 - Hide Spotter's generic sample questions.
 - Update the page header description to fit the banking model.
-- Add 6 clickable starter-prompt chips above the embed, styled like the suggestion chips in app/components/scout/ScoutBar.tsx. Each sends its question with HostEvent.SpotterSearch and is written against the Banking model's real columns, so look up the columns first and don't guess.
+- Add 6 clickable starter-prompt chips above the embed, styled like the suggestion chips in app/components/scout/ScoutBar.tsx. Each sends its question with HostEvent.SpotterSearch and is written against the Banking model's real columns: run `node scripts/model-columns.mjs` to list them, and don't guess.
 - Keep the page's laptop-friendly layout: it already uses the compact page header (PageHeader variant="compact") and fills the viewport below the portal header with no page scroll (the footer is hidden on /ai). Keep both, put the starter-prompt chips in a single row that scrolls sideways instead of wrapping, and give the embed all the remaining height.
 - Keep embed props and handlers stable (module constants or useCallback) so the iframe isn't rebuilt. Make the embed fill the full available width and height of the page: give it style={{ height: "100%" }} and size its parents to match so the iframe doesn't collapse to 150px.
 
-Verification, in this order:
+Consult SpotterCode first, with two lookups (get-developer-docs-reference): (1) query "SpotterEmbed React component: worksheetId, disableSourceSelection, hideSampleQuestions, Spotter 3 chat, chat history sidebar (spotterSidebarConfig)" with environment { sdkVersion: "1.53.1", flags: { updatedSpotterChatPrompt: true, disableSourceSelection: true, hideSampleQuestions: true } }, which checks those options against the installed SDK; (2) query "HostEvent.SpotterSearch: send a question to an embedded Spotter, and its payload". Use only options SpotterCode confirms; if it can't be reached, check the installed types in node_modules/@thoughtspot/visual-embed-sdk instead and say so.
 
-1. Before writing code, check every SDK option you plan to use against the installed 1.53.1 types (node_modules/@thoughtspot/visual-embed-sdk). Don't use an option you haven't found there.
-2. Run `tsc --noEmit` and lint, and fix errors. Don't run `next build`.
+Verification: run `npx tsc --noEmit` and `npx eslint app/ai lib`, and fix errors. Don't run `next build`.
 
 No browser or Playwright tests.
 

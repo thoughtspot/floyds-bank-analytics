@@ -17,11 +17,13 @@ When a request matches one of these steps, **read that step's prompt file before
 
 Rules for every step:
 
+- **Consult SpotterCode first.** The SpotterCode MCP server (`.mcp.json`) holds ThoughtSpot's developer docs, SDK reference and REST API reference; it is the source of truth for every SDK option, type, event and REST endpoint a step uses. Before writing code, make the SpotterCode lookups the specification names, with `get-developer-docs-reference` or `get-rest-api-reference`, and build on what they return. Before each lookup, say in one short line what you are checking ("Checking with SpotterCode: which LiveboardEmbed options turn on the Spotter 3 chat"). Don't search `node_modules` for SDK types: SpotterCode answers that faster. If SpotterCode can't be reached, check the installed types instead and say so.
 - Do everything the specification asks, including its verification. Don't skip steps to be faster, and don't ask the user to confirm details the specification already settles.
+- The template already contains the plumbing each step builds on, and each specification names the files to read. Read those, and don't explore the rest of the repository. Write each new file in one go, and run the checks once at the end, rerunning only what failed. Never start, restart, or build the dev server.
 - `{{DEV_URL}}` in a specification means the running dev server: use the URL the user gives, otherwise `http://localhost:3000`.
-- Steps build on each other. Steps 3 and 5 reuse `lib/thoughtspot/rest.ts` from step 2, step 4 extends step 3's Liveboard page, and step 6 styles the embeds from steps 3 and 5. If something a step needs is missing, build that piece exactly as the earlier step's specification describes, and say so in your summary.
+- Steps build on each other: step 4 extends step 3's Liveboard page, and step 6 styles the embeds from steps 3 and 5. If something a step needs is missing, build that piece exactly as the earlier step's specification describes, and say so in your summary.
 - White label, in every step: the words "ThoughtSpot" and "Spotter" must never appear in anything a user can see, including loading states, error messages, and empty states. Say "Scout" for the assistant and "the analytics service" or "your data" otherwise. Code, imports, and comments are fine.
-- Never commit. Finish with a short summary of what changed and what you verified.
+- Never commit. Finish with a short summary of what changed and what you verified, and end it with a "SpotterCode lookups" section: one line per lookup, saying what you asked and what it confirmed or changed in the code.
 
 <!-- BEGIN:nextjs-agent-rules -->
 
