@@ -30,28 +30,28 @@ const SPOTTER_CHAT: SpotterChatViewConfig = { toolResponseCardBrandingLabel: "Sc
 /** Written against the Banking model's real columns. */
 const STARTER_PROMPTS = [
   {
-    label: "Savings vs checking trend",
-    query: "Total Monthly Savings Balance and Total Monthly Checking Balance by month this year",
-  },
-  {
     label: "Savings by state",
     query: "Savings balance by state",
   },
   {
-    label: "Mortgages by age group",
-    query: "Mortgage balance by customer age group",
+    label: "Top mortgage counties",
+    query: "Top 10 counties by mortgage balance",
+  },
+  {
+    label: "Current accounts by income",
+    query: "Average current account balance by income group",
   },
   {
     label: "Card balances by credit rating",
     query: "Card balances by credit rating",
   },
   {
-    label: "Products per customer by age",
-    query: "Average number of products per customer by age group",
+    label: "Platinum cards by rating and age",
+    query: "Platinum card balances by credit rating and age group",
   },
   {
-    label: "Checking by region and income",
-    query: "Checking balance by region and income group",
+    label: "Cards by age and gender",
+    query: "Credit card balances by age group and gender",
   },
 ] as const;
 

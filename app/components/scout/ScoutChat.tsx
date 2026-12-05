@@ -10,9 +10,9 @@ import Markdown from "./Markdown";
 const ScoutAnswerChart = dynamic(() => import("./ScoutAnswerChart"), { ssr: false });
 
 const STARTERS = [
-  "Which age groups hold the most savings?",
-  "Top 10 states by mortgage balance",
   "Credit card balances by age group and gender",
+  "Which age groups hold the most savings?",
+  "Platinum card balances by credit rating and age group",
 ] as const;
 
 /** Elements marked with this attribute open or toggle the chat themselves. */
