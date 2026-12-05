@@ -8,9 +8,9 @@ export const metadata: Metadata = {
 };
 
 const SUGGESTED_QUESTIONS = [
-  "How have savings and checking balances trended this year?",
   "Savings balance by state",
-  "Mortgage balance by customer age group",
+  "Top 10 counties by mortgage balance",
+  "Average current account balance by income group",
   "Card balances by credit rating",
 ] as const;
 

@@ -3,7 +3,25 @@
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { DEMO_USER as USER } from "./brand";
-import { LogOutIcon } from "./icons";
+import { ChevronDownIcon, LogOutIcon } from "./icons";
+
+/**
+ * The signed-in user's avatar: initials on a solid brand colour, the usual
+ * stand-in when there's no profile photo. White initials on brand green read
+ * clearly at small sizes, and the white ring lifts it off the header.
+ */
+function Avatar({ size }: { size: "sm" | "lg" }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={`grid shrink-0 place-items-center rounded-full bg-linear-to-br from-brand-500 to-brand-800 font-bold tracking-wide text-white shadow-sm shadow-brand-900/25 ring-2 ring-white ${
+        size === "sm" ? "size-9 text-[13px]" : "size-11 text-[15px]"
+      }`}
+    >
+      {USER.initials}
+    </span>
+  );
+}
 
 /** Avatar button with the signed-in user's details and Log off. */
 export default function AccountMenu() {
@@ -36,15 +54,14 @@ export default function AccountMenu() {
         aria-controls={menuId}
         aria-label={`Account: ${USER.name}`}
         onClick={() => setOpen((value) => !value)}
-        className="flex items-center gap-2.5 rounded-full py-1 pr-1 pl-1 transition-colors hover:bg-brand-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 md:pr-3"
+        className="group flex items-center gap-2 rounded-full py-1 pr-2 pl-1 transition-colors hover:bg-brand-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 aria-expanded:bg-brand-50"
       >
-        <span className="grid size-9 place-items-center rounded-full bg-brand-100 text-sm font-bold text-brand-800 ring-1 ring-brand-200">
-          {USER.initials}
-        </span>
-        <span className="hidden text-left leading-tight lg:block">
+        <Avatar size="sm" />
+        <span className="hidden text-left leading-tight lg:ml-0.5 lg:block">
           <span className="block text-sm font-bold text-ink">{USER.name}</span>
           <span className="block text-xs text-muted">{USER.role}</span>
         </span>
+        <ChevronDownIcon className="size-4 text-muted transition-transform duration-200 group-aria-expanded:rotate-180" />
       </button>
 
       {open && (
@@ -55,9 +72,7 @@ export default function AccountMenu() {
           style={{ ["--rise-delay" as string]: "0ms" }}
         >
           <div className="flex items-center gap-3 border-b border-line bg-surface/60 px-4 py-3.5">
-            <span className="grid size-10 shrink-0 place-items-center rounded-full bg-brand-100 font-bold text-brand-800 ring-1 ring-brand-200">
-              {USER.initials}
-            </span>
+            <Avatar size="lg" />
             <span className="min-w-0 leading-tight">
               <span className="block truncate font-bold text-ink">{USER.name}</span>
               <span className="block truncate text-xs text-ink/80">{USER.email}</span>

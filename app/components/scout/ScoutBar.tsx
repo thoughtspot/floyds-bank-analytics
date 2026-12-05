@@ -5,9 +5,9 @@ import { ArrowRightIcon, SparkleIcon } from "../icons";
 import { useScout } from "./ScoutProvider";
 
 const SUGGESTIONS = [
-  "How have savings and checking balances trended this year?",
   "Savings balance by state",
-  "Platinum card balances by credit rating and age group",
+  "Top 10 counties by mortgage balance",
+  "Average current account balance by income group",
 ] as const;
 
 export default function ScoutBar() {
