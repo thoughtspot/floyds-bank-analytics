@@ -194,9 +194,9 @@ export const SIGNAL_SPECS: SignalSpec[] = [
     title: "{count} customers rated {Lowest rating}",
     detail: "{share}% of the customer base sits in the lowest credit rating.",
     tone: "critical at 5% or more, warning from 2%, good below 2%",
-    data: "creditRatings[0] (lowest rating, title case) ÷ totals.customers",
+    data: "creditRatings[0] (lowest rating, title case; {value} is its value in the model) ÷ totals.customers",
     regionFilter: true,
-    question: "How many customers have a {Lowest rating} credit rating, by customer region and age group?",
+    question: "How many customers have a {Lowest rating} credit rating ('{value}' in the data), by customer region and age group?",
   },
   {
     id: "SIG-02",
