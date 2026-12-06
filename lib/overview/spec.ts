@@ -216,7 +216,7 @@ export const SIGNAL_SPECS: SignalSpec[] = [
     title: "{Type} balances up|down {x}% in 12 months",
     detail: "The fastest-growing balance type, ahead of {other} ({±a}%) and {other} ({±b}%).",
     tone: "good when it grew, warning when even the best fell",
-    data: "monthly: savings, checking, cards; the largest 12-month change wins",
+    data: "monthly: savings, checking, cards; the largest 12-month change wins. {other} is the other two, written savings, checking or cards",
     regionFilter: true,
     question: "Which customer age groups grew their {type} balances the most over the last 12 months?",
   },
