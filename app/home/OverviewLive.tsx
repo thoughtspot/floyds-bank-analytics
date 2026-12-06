@@ -63,6 +63,8 @@ export default async function OverviewLive({ searchParams }: { searchParams: Par
   const last = range.at(-1) ?? first;
   const labels = range.map((m) => monthLabel(m.month, true));
   const scope = region ?? "All regions";
+  // Balances and counts are point-in-time: the latest statement month, whatever the period.
+  const asOf = monthLabel(data.asOf, true);
   const periodText = `${months} months`;
 
   // Until the data layer is connected, the page shows the design spec.
@@ -96,6 +98,7 @@ export default async function OverviewLive({ searchParams }: { searchParams: Par
           label="Customer deposits"
           value={last.checking + last.savings}
           format="money"
+          asOf={asOf}
           step={1}
           change={percentChange(deposits[0], deposits.at(-1) ?? 0)}
           startLabel={monthLabel(first.month, true)}
@@ -107,6 +110,7 @@ export default async function OverviewLive({ searchParams }: { searchParams: Par
           label="Savings balances"
           value={last.savings}
           format="money"
+          asOf={asOf}
           step={2}
           change={percentChange(first.savings, last.savings)}
           startLabel={monthLabel(first.month, true)}
@@ -118,6 +122,7 @@ export default async function OverviewLive({ searchParams }: { searchParams: Par
           label="Card balances"
           value={last.cards}
           format="money"
+          asOf={asOf}
           step={3}
           change={percentChange(first.cards, last.cards)}
           startLabel={monthLabel(first.month, true)}
@@ -127,7 +132,7 @@ export default async function OverviewLive({ searchParams }: { searchParams: Par
           neutral
         />
         <div className="motion-rise rounded-xl border border-line bg-white p-5 shadow-[0_1px_2px_rgba(2,71,49,0.04)]" style={rise(4)}>
-          <p className="text-sm font-semibold text-muted">Customers</p>
+          <TileHeader label="Customers" asOf={asOf} />
           <div className="mt-2 flex h-12 items-end">
             <p className="text-[28px] leading-none font-extrabold tracking-tight text-ink">
               <AnimatedNumber value={t.customers} format="count" />
@@ -177,7 +182,7 @@ export default async function OverviewLive({ searchParams }: { searchParams: Par
         <Card
           title="Deposits by region"
           step={6}
-          subtitle="Current checking and savings balances"
+          subtitle={`Checking and savings balances at ${asOf}`}
           aside={
             <ul className="flex gap-3 text-xs">
               <Legend color={SERIES.checking} label="Checking" />
@@ -224,6 +229,7 @@ export default async function OverviewLive({ searchParams }: { searchParams: Par
             name="Current accounts"
             customers={productCount("Checking")}
             metric={t.checking}
+            asOf={asOf}
             metricLabel="Checking balances"
             change={percentChange(first.checking, last.checking)}
             trend={range.map((m) => m.checking)}
@@ -235,6 +241,7 @@ export default async function OverviewLive({ searchParams }: { searchParams: Par
             name="Savings"
             customers={productCount("Savings")}
             metric={t.savings}
+            asOf={asOf}
             metricLabel="Savings balances"
             change={percentChange(first.savings, last.savings)}
             trend={range.map((m) => m.savings)}
@@ -247,6 +254,7 @@ export default async function OverviewLive({ searchParams }: { searchParams: Par
             customers={productCount("Credit Card (Advantage)") + productCount("Credit Card (Platinum)")}
             customersLabel="cards held"
             metric={t.cardAdvantage + t.cardPlatinum}
+            asOf={asOf}
             metricLabel="Advantage and Platinum balances"
             change={percentChange(first.cards, last.cards)}
             trend={range.map((m) => m.cards)}
@@ -258,6 +266,7 @@ export default async function OverviewLive({ searchParams }: { searchParams: Par
             name="Mortgages"
             customers={productCount("Mortgage Loan")}
             metric={t.mortgage}
+            asOf={asOf}
             metricLabel="Monthly mortgage balance"
             stat={`${money(t.mortgage / productCount("Mortgage Loan"))} per borrower`}
           />
@@ -266,6 +275,7 @@ export default async function OverviewLive({ searchParams }: { searchParams: Par
             name="Wealth (IRA)"
             customers={productCount("IRA")}
             metric={t.ira}
+            asOf={asOf}
             metricLabel="Retirement assets"
             stat={`${money(t.ira / productCount("IRA"))} per investor`}
           />
@@ -275,6 +285,7 @@ export default async function OverviewLive({ searchParams }: { searchParams: Par
             customers={t.customers}
             metric={t.creditScore}
             metricFormat="integer"
+            asOf={asOf}
             metricLabel="Average credit score"
             stat={`${t.customers ? (t.products / t.customers).toFixed(2) : "—"} products per customer`}
           />
@@ -344,10 +355,23 @@ function ChangeBadge({
   );
 }
 
+/** A KPI tile's title, with the month its headline figure is from. */
+function TileHeader({ label, asOf }: { label: string; asOf: string }) {
+  return (
+    <div className="flex items-center justify-between gap-2">
+      <p className="text-sm font-semibold text-muted">{label}</p>
+      <span className="rounded-full bg-surface px-2 py-0.5 text-[11px] font-semibold text-muted ring-1 ring-line">
+        {asOf}
+      </span>
+    </div>
+  );
+}
+
 function KpiTile({
   label,
   value,
   format,
+  asOf,
   step,
   change,
   startLabel,
@@ -359,6 +383,8 @@ function KpiTile({
   label: string;
   value: number;
   format: NumberFormat;
+  /** The month the headline value is taken from. */
+  asOf: string;
   step: number;
   change: number;
   /** The first month of the period, which the change is measured against. */
@@ -370,7 +396,7 @@ function KpiTile({
 }) {
   return (
     <div className="motion-rise rounded-xl border border-line bg-white p-5 shadow-[0_1px_2px_rgba(2,71,49,0.04)]" style={rise(step)}>
-      <p className="text-sm font-semibold text-muted">{label}</p>
+      <TileHeader label={label} asOf={asOf} />
       <div className="mt-2 flex h-12 items-end justify-between gap-3">
         <p className="text-[28px] leading-none font-extrabold tracking-tight text-ink">
           <AnimatedNumber value={value} format={format} />
@@ -402,6 +428,7 @@ function LobCard({
   customersLabel = "customers",
   metric,
   metricFormat = "money",
+  asOf,
   metricLabel,
   change,
   trend,
@@ -415,6 +442,8 @@ function LobCard({
   customersLabel?: string;
   metric: number;
   metricFormat?: NumberFormat;
+  /** The month the metric is taken from. */
+  asOf: string;
   metricLabel: string;
   change?: number;
   trend?: readonly number[];
@@ -445,7 +474,9 @@ function LobCard({
             <p className="text-2xl font-extrabold tracking-tight text-ink">
               <AnimatedNumber value={metric} format={metricFormat} />
             </p>
-            <p className="text-xs text-muted">{metricLabel}</p>
+            <p className="text-xs text-muted">
+              {metricLabel} · {asOf}
+            </p>
           </div>
           {trend && color && (
             <Sparkline
