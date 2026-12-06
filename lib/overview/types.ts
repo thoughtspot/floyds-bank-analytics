@@ -61,7 +61,7 @@ export type OverviewData = {
     /** Total products held, across all customers. */
     products: number;
   };
-  /** Every region, never filtered, so the selected one can be highlighted. */
+  /** Every region, never filtered, so the selected one can be highlighted. Largest deposits (checking + savings) first. */
   regions: { region: string; customers: number; checking: number; savings: number }[];
   /** Customers holding each product, most held first. */
   products: { product: string; customers: number }[];
