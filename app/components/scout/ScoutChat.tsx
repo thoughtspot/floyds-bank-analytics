@@ -5,15 +5,24 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { CloseIcon, CollapseIcon, ExpandIcon, NewChatIcon, SendIcon, SparkleIcon } from "../icons";
 import { useScout, type ScoutStatus } from "./ScoutProvider";
 import Markdown from "./Markdown";
+import type { ScoutMessage } from "./askScout";
 
 // The embed SDK only runs in the browser, and only loads once a chart arrives.
-const ScoutAnswerChart = dynamic(() => import("./ScoutAnswerChart"), { ssr: false });
+const ScoutAnswerChart = dynamic(() => import("./ScoutAnswerChart"), {
+  ssr: false,
+});
 
 const STARTERS = [
   "Credit card balances by age group and gender",
   "Which age groups hold the most savings?",
   "Platinum card balances by credit rating and age group",
 ] as const;
+
+/** Space above a new question once it is scrolled to the top, in pixels. */
+const QUESTION_TOP_GAP = 16;
+
+/** The message list's bottom padding (py-5), in pixels. */
+const LIST_BOTTOM_PADDING = 20;
 
 /** Elements marked with this attribute open or toggle the chat themselves. */
 const TRIGGER_SELECTOR = "[data-scout-trigger]";
@@ -28,7 +37,7 @@ export default function ScoutChat() {
   const [wide, setWide] = useState(false);
   const panelRef = useRef<HTMLElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  const endRef = useRef<HTMLDivElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -51,9 +60,68 @@ export default function ScoutChat() {
     };
   }, [isOpen, closeChat]);
 
+  const latestQuestionIndex = messages.findLastIndex((message) => message.role === "user");
+  const latestQuestionId = messages[latestQuestionIndex]?.id;
+  const earlierMessages =
+    latestQuestionIndex < 0 ? messages : messages.slice(0, latestQuestionIndex);
+  const latestTurn = latestQuestionIndex < 0 ? [] : messages.slice(latestQuestionIndex);
+
+  // The latest question and its answer take at least the chat's height, so
+  // the question can reach the top even before the answer has arrived.
+  const [viewHeight, setViewHeight] = useState(0);
   useEffect(() => {
-    endRef.current?.scrollIntoView({ block: "end" });
-  }, [messages, status]);
+    const scroller = scrollRef.current;
+    if (!scroller) return;
+    const observer = new ResizeObserver(() => setViewHeight(scroller.clientHeight));
+    observer.observe(scroller);
+    return () => observer.disconnect();
+  }, []);
+  const turnMinHeight = Math.max(0, viewHeight - QUESTION_TOP_GAP - LIST_BOTTOM_PADDING);
+
+  // When a question is sent, bring it to the top of the chat once. The answer
+  // then streams in below it without moving the view, so it reads from its
+  // first line, however long it gets or however many charts it has.
+  useEffect(() => {
+    const scroller = scrollRef.current;
+    if (!latestQuestionId || !scroller) return;
+    const question = scroller.querySelector(`[data-question-id="${latestQuestionId}"]`);
+    if (!question) return;
+    const top =
+      scroller.scrollTop +
+      question.getBoundingClientRect().top -
+      scroller.getBoundingClientRect().top -
+      QUESTION_TOP_GAP;
+    scroller.scrollTo({ top, behavior: "smooth" });
+  }, [latestQuestionId]);
+
+  function renderMessage({ id, role, content, charts, error }: ScoutMessage) {
+    if (role === "user") {
+      return (
+        <div key={id} data-question-id={id} className="flex justify-end">
+          <p className="max-w-[85%] rounded-2xl rounded-br-sm bg-brand-700 px-3.5 py-2 text-sm whitespace-pre-wrap text-white">
+            {content}
+          </p>
+        </div>
+      );
+    }
+    if (!content && !charts?.length) return null;
+    return (
+      <div key={id} className="space-y-3">
+        {content && (
+          <div
+            className={`w-fit max-w-full min-w-0 rounded-2xl rounded-bl-sm border px-4 py-3 text-sm ${
+              error ? "border-red-200 bg-red-50 text-red-900" : "border-line bg-white text-ink"
+            }`}
+          >
+            <Markdown>{content}</Markdown>
+          </div>
+        )}
+        {charts?.map((chart) => (
+          <ScoutAnswerChart key={chart.messageId} chart={chart} />
+        ))}
+      </div>
+    );
+  }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -125,14 +193,14 @@ export default function ScoutChat() {
         </button>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto bg-surface">
+      <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto bg-surface">
         <div className="mx-auto max-w-3xl space-y-4 px-4 py-5 sm:px-5">
           {messages.length === 0 && (
             <div className="py-6">
               <p className="text-base font-bold text-ink">Hello, I&rsquo;m Scout.</p>
               <p className="mt-1 text-sm text-muted">
-                Ask me about deposits, cards, lending, customers, and more. I&rsquo;ll answer
-                with the figures and a chart. Here are a few ideas:
+                Ask me about deposits, cards, lending, customers, and more. I&rsquo;ll answer with
+                the figures and a chart. Here are a few ideas:
               </p>
               <ul className="mt-5 space-y-2">
                 {STARTERS.map((starter) => (
@@ -150,36 +218,13 @@ export default function ScoutChat() {
               </ul>
             </div>
           )}
-          {messages.map(({ id, role, content, charts, error }) => {
-            if (role === "user") {
-              return (
-                <div key={id} className="flex justify-end">
-                  <p className="max-w-[85%] rounded-2xl rounded-br-sm bg-brand-700 px-3.5 py-2 text-sm whitespace-pre-wrap text-white">
-                    {content}
-                  </p>
-                </div>
-              );
-            }
-            if (!content && !charts?.length) return null;
-            return (
-              <div key={id} className="space-y-3">
-                {content && (
-                  <div
-                    className={`w-fit max-w-full min-w-0 rounded-2xl rounded-bl-sm border px-4 py-3 text-sm ${
-                      error ? "border-red-200 bg-red-50 text-red-900" : "border-line bg-white text-ink"
-                    }`}
-                  >
-                    <Markdown>{content}</Markdown>
-                  </div>
-                )}
-                {charts?.map((chart) => (
-                  <ScoutAnswerChart key={chart.messageId} chart={chart} />
-                ))}
-              </div>
-            );
-          })}
-          {status && <StatusLine status={status} />}
-          <div ref={endRef} />
+          {earlierMessages.map(renderMessage)}
+          {latestTurn.length > 0 && (
+            <div className="space-y-4" style={{ minHeight: turnMinHeight }}>
+              {latestTurn.map(renderMessage)}
+              {status && <StatusLine status={status} />}
+            </div>
+          )}
         </div>
       </div>
 
@@ -224,11 +269,7 @@ function StatusLine({ status }: { status: ScoutStatus }) {
   const seconds = now === null ? 0 : Math.max(0, (now - status.startedAt) / 1000);
 
   return (
-    <p
-      className="flex items-center gap-2 text-xs text-muted"
-      role="status"
-      aria-live="polite"
-    >
+    <p className="flex items-center gap-2 text-xs text-muted" role="status" aria-live="polite">
       <span className="flex gap-1" aria-hidden="true">
         <span className="size-1.5 animate-pulse rounded-full bg-brand-600" />
         <span className="size-1.5 animate-pulse rounded-full bg-brand-600 [animation-delay:150ms]" />

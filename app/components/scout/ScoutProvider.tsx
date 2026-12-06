@@ -11,7 +11,7 @@ import {
 } from "react";
 import ScoutChat from "./ScoutChat";
 import { askScout, type ScoutMessage } from "./askScout";
-import type { TranscriptMessage } from "./protocol";
+import type { ScoutChart, TranscriptMessage } from "./protocol";
 
 export type ScoutStatus = {
   label: string;
@@ -72,6 +72,10 @@ export default function ScoutProvider({ children }: { children: ReactNode }) {
       setMessages((prev) =>
         prev.map((message) => (message.id === replyId ? update(message) : message)),
       );
+    // Charts arrive while the analysis runs, before the reply's text. Hold
+    // them until the reply has finished, so the text reads first and the
+    // charts follow under it.
+    const heldCharts: ScoutChart[] = [];
 
     try {
       await askScout(content, transcriptRef.current, (event) => {
@@ -80,16 +84,16 @@ export default function ScoutProvider({ children }: { children: ReactNode }) {
             setStatus({ label: event.label, startedAt });
             break;
           case "text":
-            updateReply((message) => ({ ...message, content: message.content + event.delta }));
+            updateReply((message) => ({
+              ...message,
+              content: message.content + event.delta,
+            }));
             break;
           case "discard":
             updateReply((message) => ({ ...message, content: "" }));
             break;
           case "chart":
-            updateReply((message) => ({
-              ...message,
-              charts: [...(message.charts ?? []), event.chart],
-            }));
+            heldCharts.push(event.chart);
             break;
           case "done":
             transcriptRef.current = event.transcript;
@@ -98,9 +102,7 @@ export default function ScoutProvider({ children }: { children: ReactNode }) {
             updateReply((message) => ({
               ...message,
               error: true,
-              content: message.content
-                ? `${message.content}\n\n${event.message}`
-                : event.message,
+              content: message.content ? `${message.content}\n\n${event.message}` : event.message,
             }));
             break;
         }
@@ -112,6 +114,9 @@ export default function ScoutProvider({ children }: { children: ReactNode }) {
         content: "Scout couldn't be reached. Check that the dev server is running.",
       }));
     } finally {
+      if (heldCharts.length > 0) {
+        updateReply((message) => ({ ...message, charts: [...heldCharts] }));
+      }
       busyRef.current = false;
       setStatus(null);
     }
