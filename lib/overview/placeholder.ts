@@ -62,11 +62,11 @@ export function placeholderOverview(region: Region | null): OverviewData {
       { group: "65+", customers: 1, savings: 7 },
     ],
     creditRatings: [
-      { rating: "very poor", customers: 6 },
-      { rating: "fair", customers: 35 },
-      { rating: "good", customers: 37 },
-      { rating: "very good", customers: 18 },
-      { rating: "exceptional", customers: 4 },
+      { rating: "very poor", value: "a) very poor", customers: 6 },
+      { rating: "fair", value: "b) fair", customers: 35 },
+      { rating: "good", value: "c) good", customers: 37 },
+      { rating: "very good", value: "d) very good", customers: 18 },
+      { rating: "exceptional", value: "e) exceptional", customers: 4 },
     ],
     signals: [],
   };

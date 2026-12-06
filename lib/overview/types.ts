@@ -67,8 +67,12 @@ export type OverviewData = {
   products: { product: string; customers: number }[];
   /** Customers and total savings per age group, youngest first. */
   ageGroups: { group: string; customers: number; savings: number }[];
-  /** Customers per credit rating, lowest rating first. */
-  creditRatings: { rating: string; customers: number }[];
+  /**
+   * Customers per credit rating, lowest rating first. `rating` is the label
+   * with its sort prefix stripped ("very poor"); `value` is the model's own
+   * value ("a) very poor"), so a question to Scout can filter on it exactly.
+   */
+  creditRatings: { rating: string; value: string; customers: number }[];
   /** The Signals list, in SIG order; computed from the fields above, so no extra queries. Empty until connected. */
   signals: Signal[];
 };

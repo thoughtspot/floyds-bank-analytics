@@ -122,6 +122,7 @@ export async function getOverviewData(region: Region | null): Promise<OverviewDa
     })),
     creditRatings: creditRatings.map((row) => ({
       rating: label(row[0]),
+      value: String(row[0] ?? ""),
       customers: num(row[1]),
     })),
   };

@@ -40,7 +40,7 @@ function creditRisk(data: Omit<OverviewData, "signals">): Signal | null {
     title: `${count(lowest.customers)} customers rated ${rating}`,
     detail: `${pct(share)}% of the customer base sits in the lowest credit rating.`,
     area: "Credit",
-    question: `How many customers have a ${rating} credit rating, by customer region and age group?`,
+    question: `How many customers have a ${rating} credit rating ('${lowest.value}' in the data), by customer region and age group?`,
   };
 }
 
