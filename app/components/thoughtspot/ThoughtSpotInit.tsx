@@ -1,7 +1,11 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useEffect } from "react";
 import { initThoughtSpot } from "./sdk";
+
+// The SDK touches `window`, so the warm Liveboard frame loads in the browser only.
+const LiveboardPrewarm = dynamic(() => import("./LiveboardPrewarm"), { ssr: false });
 
 /**
  * Starts SDK initialization as soon as the app loads. Embeds await the same
@@ -17,5 +21,5 @@ export default function ThoughtSpotInit({ username }: { username: string }) {
     });
   }, [username]);
 
-  return null;
+  return <LiveboardPrewarm username={username} />;
 }

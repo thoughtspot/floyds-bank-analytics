@@ -23,6 +23,7 @@ import {
 import { logEmbedError, summarizeEmbedError } from "../../components/thoughtspot/embedErrors";
 import { initThoughtSpot } from "../../components/thoughtspot/sdk";
 import EmbedStatus from "../../components/thoughtspot/EmbedStatus";
+import { LIVEBOARD_PRERENDER } from "../../components/thoughtspot/LiveboardPrewarm";
 import TableDialog, { type TableDialogState } from "./TableDialog";
 
 // Module constants keep the embed's props stable, so the iframe is never rebuilt.
@@ -195,6 +196,7 @@ export default function LiveboardEmbedView({
     <div className="relative h-full">
       <LiveboardEmbed
         liveboardId={liveboardId}
+        preRenderConfig={LIVEBOARD_PRERENDER}
         hiddenActions={HIDDEN_ACTIONS}
         customActions={CUSTOM_ACTIONS}
         updatedSpotterChatPrompt
