@@ -154,7 +154,8 @@ const variables: CustomCssVariables = {
   "--ts-var-liveboard-tab-selected-font-weight": "700",
   "--ts-var-liveboard-tab-active-border-color": brand[500],
   "--ts-var-liveboard-tab-selected-indicator-height": "4px",
-  "--ts-var-liveboard-tab-list-border-color": line,
+  // No rule under the tab list: the header sits flat on the page.
+  "--ts-var-liveboard-tab-list-border-color": "transparent",
   // KPIs: ink hero numbers, and the portal's gain/loss colors.
   "--ts-var-kpi-hero-color": ink,
   "--ts-var-kpi-comparison-color": muted,
@@ -244,6 +245,11 @@ export const EMBED_CUSTOMIZATIONS: CustomisationsInterface = {
         },
         // Insight tiles fill the row in the two-column layout (from step 3).
         ...LIVEBOARD_LAYOUT_RULES,
+        // No outline around the Liveboard header (title row and filter row):
+        // it is a box-shadow, and no CSS variable controls it.
+        ".pinboard-header-module__pinboardHeaderContainer, .pinboard-header-module__tabAndFilterWrapper": {
+          "box-shadow": "none !important",
+        },
       },
     },
   },
