@@ -143,3 +143,15 @@ export async function getThoughtSpotToken(): Promise<ThoughtSpotToken> {
     });
   return pending;
 }
+
+/**
+ * Mints a new token on every call and never uses the cache. For the Visual
+ * Embed SDK's `getAuthToken`: the SDK asks for a token only when it has none
+ * or the one it holds has stopped working, and a cached token handed back then
+ * can be one ThoughtSpot already rejects, which the SDK reports as a
+ * "duplicate token".
+ */
+export async function mintThoughtSpotToken(): Promise<ThoughtSpotToken> {
+  await connection();
+  return requestToken(readConfig());
+}

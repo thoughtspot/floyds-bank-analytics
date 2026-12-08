@@ -64,7 +64,7 @@ export default async function OverviewLive({ searchParams }: { searchParams: Par
   const labels = range.map((m) => monthLabel(m.month, true));
   const scope = region ?? "All regions";
   // Balances and counts are point-in-time: the latest statement month, whatever the period.
-  const asOf = monthLabel(data.asOf, true);
+  const asOf = monthYear(data.asOf);
   const periodText = `${months} months`;
 
   // Until the data layer is connected, the page shows the design spec.
@@ -101,7 +101,7 @@ export default async function OverviewLive({ searchParams }: { searchParams: Par
           asOf={asOf}
           step={1}
           change={percentChange(deposits[0], deposits.at(-1) ?? 0)}
-          startLabel={monthLabel(first.month, true)}
+          startLabel={monthYear(first.month)}
           trend={deposits}
           labels={labels}
           color="#006a4d"
@@ -113,7 +113,7 @@ export default async function OverviewLive({ searchParams }: { searchParams: Par
           asOf={asOf}
           step={2}
           change={percentChange(first.savings, last.savings)}
-          startLabel={monthLabel(first.month, true)}
+          startLabel={monthYear(first.month)}
           trend={range.map((m) => m.savings)}
           labels={labels}
           color={SERIES.savings}
@@ -125,7 +125,7 @@ export default async function OverviewLive({ searchParams }: { searchParams: Par
           asOf={asOf}
           step={3}
           change={percentChange(first.cards, last.cards)}
-          startLabel={monthLabel(first.month, true)}
+          startLabel={monthYear(first.month)}
           trend={range.map((m) => m.cards)}
           labels={labels}
           color={SERIES.cards}
@@ -159,7 +159,7 @@ export default async function OverviewLive({ searchParams }: { searchParams: Par
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)]">
         <Card
           title="What's driving balance growth"
-          subtitle={`Balances indexed to 100 in ${monthLabel(first.month, true)} · ${scope}`}
+          subtitle={`Balances indexed to 100 in ${monthYear(first.month)} · ${scope}`}
           aside={
             <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs">
               <Legend color={SERIES.savings} label="Savings" value={money(last.savings)} />

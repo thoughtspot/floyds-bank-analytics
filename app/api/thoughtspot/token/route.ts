@@ -1,6 +1,6 @@
 import { clientKey, createRateLimiter } from "@/lib/rate-limit";
 import { isSameOrigin } from "@/lib/request-guards";
-import { getThoughtSpotToken } from "@/lib/thoughtspot/token-service";
+import { mintThoughtSpotToken } from "@/lib/thoughtspot/token-service";
 
 const REQUESTS_PER_MINUTE = 30;
 const ONE_MINUTE_MS = 60_000;
@@ -14,7 +14,9 @@ function errorResponse(status: number, error: string, headers: HeadersInit = {})
 }
 
 /**
- * Returns a ThoughtSpot token for the Visual Embed SDK's `getAuthToken`.
+ * Returns a newly minted ThoughtSpot token for the Visual Embed SDK's
+ * `getAuthToken`, never a cached one: when the SDK's token stops working, getting
+ * the same token back fails as a "duplicate token".
  * Only same-origin browser requests from this app are accepted.
  */
 export async function GET(request: Request) {
@@ -30,7 +32,7 @@ export async function GET(request: Request) {
   }
 
   try {
-    const { token } = await getThoughtSpotToken();
+    const { token } = await mintThoughtSpotToken();
     return Response.json({ token }, { headers: NO_STORE });
   } catch (error) {
     console.error(
