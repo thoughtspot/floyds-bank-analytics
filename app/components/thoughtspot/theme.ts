@@ -1,4 +1,5 @@
 import type { CustomisationsInterface, CustomCssVariables } from "@thoughtspot/visual-embed-sdk";
+import { LIVEBOARD_LAYOUT_RULES } from "./layout-rules";
 
 /**
  * The Floyds Bank design system (app/globals.css and the portal components),
@@ -227,13 +228,13 @@ const variables: CustomCssVariables = {
   "--ts-var-spotterviz-footer-text-color": muted,
 };
 
+
 export const EMBED_CUSTOMIZATIONS: CustomisationsInterface = {
   style: {
     customCSS: {
       variables,
-      // Only to load the portal's font into the embeds: the SDK documents
-      // rules_UNSTABLE for @font-face. No selector rules are used.
       rules_UNSTABLE: {
+        // Loads the portal's font into the embeds.
         "@font-face": {
           "font-family": "Figtree",
           src: `url(${FIGTREE_WOFF2}) format('woff2')`,
@@ -241,6 +242,8 @@ export const EMBED_CUSTOMIZATIONS: CustomisationsInterface = {
           "font-style": "normal",
           "font-display": "swap",
         },
+        // Insight tiles fill the row in the two-column layout (from step 3).
+        ...LIVEBOARD_LAYOUT_RULES,
       },
     },
   },
