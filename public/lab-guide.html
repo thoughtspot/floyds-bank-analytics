@@ -20,27 +20,32 @@
     margin: 0;
     background: var(--surface);
     color: var(--ink);
-    font: 16px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font: clamp(16px, 14px + 0.3vw, 18px)/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-text-size-adjust: 100%;
   }
+  /* The card fills the window up to 1200px, with gutters and padding that scale with it. */
   main {
-    max-width: 720px;
-    margin: 40px auto;
-    padding: 40px 48px;
+    width: min(1200px, 100% - 2 * clamp(12px, 3vw, 40px));
+    margin: clamp(12px, 3vw, 40px) auto;
+    padding: clamp(20px, 4vw, 56px);
     background: #fff;
     border: 1px solid var(--line);
     border-radius: 12px;
   }
-  header { text-align: center; margin-bottom: 28px; }
-  header img { width: 72px; height: 72px; }
-  h1 { font-size: 30px; line-height: 1.2; margin: 12px 0 6px; }
-  .subtitle { color: var(--muted); font-size: 18px; margin: 0; }
+  img { max-width: 100%; height: auto; }
+  header { text-align: center; margin-bottom: clamp(20px, 3vw, 32px); }
+  header img { width: clamp(56px, 6vw, 72px); height: auto; }
+  h1 { font-size: clamp(24px, 18px + 1.6vw, 36px); line-height: 1.2; margin: 12px 0 6px; }
+  .subtitle { color: var(--muted); font-size: clamp(16px, 15px + 0.4vw, 20px); margin: 0; }
   h2 {
-    font-size: 20px;
-    margin: 32px 0 12px;
+    font-size: clamp(19px, 17px + 0.4vw, 22px);
+    margin: clamp(24px, 3vw, 36px) 0 12px;
     padding-top: 20px;
     border-top: 1px solid var(--line);
   }
   p { margin: 0 0 12px; }
+  /* Prose keeps a readable line length; prompt boxes and screenshots use the full width. */
+  main > p, main > ol, .prompt-desc { max-width: 78ch; }
   ol { margin: 0; padding-left: 22px; }
   li { margin-bottom: 6px; }
   code.inline {
@@ -50,8 +55,9 @@
     border-radius: 4px;
     padding: 1px 5px;
   }
-  .prompt { margin: 0 0 18px; }
-  .prompt-label { font-weight: 700; margin-bottom: 6px; }
+  .prompt { margin: 0 0 clamp(18px, 2.5vw, 28px); }
+  .prompt-label { font-weight: 700; margin-bottom: 2px; }
+  .prompt-desc { color: var(--muted); font-size: 0.94em; margin: 0 0 8px; }
   .prompt-box {
     display: flex;
     align-items: center;
@@ -63,7 +69,8 @@
   }
   .prompt-box code {
     flex: 1;
-    font: 15px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    min-width: 0;
+    font: 0.94em/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     color: var(--ink);
     white-space: pre-wrap;
     word-break: break-word;
@@ -84,6 +91,69 @@
   }
   button.copy:hover { background: var(--brand-hover); }
   button.copy.done { background: var(--brand-pale); color: var(--brand); }
+  details.shots { margin-top: 8px; font-size: 0.88em; }
+  details.shots summary { color: var(--brand); font-weight: 600; cursor: pointer; }
+  .shots-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(10px, 1.5vw, 20px); margin-top: 10px; }
+  .shots-grid figure { margin: 0; }
+  .shots-grid img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 6px; }
+  .shots-grid figcaption { color: var(--muted); font-size: 0.95em; margin-top: 4px; }
+  .shots-grid a { display: block; cursor: zoom-in; }
+  .shots-grid a:focus-visible img { outline: 3px solid var(--brand); outline-offset: 2px; }
+  dialog.viewer {
+    width: min(96vw, 1400px);
+    max-width: none;
+    max-height: 96vh;
+    padding: 0;
+    border: 0;
+    border-radius: 10px;
+    background: #fff;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+  }
+  dialog.viewer::backdrop { background: rgba(22, 26, 24, 0.75); }
+  .viewer-bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--line);
+    font-size: 14px;
+  }
+  .viewer-caption { flex: 1; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .viewer-toggle { display: flex; gap: 4px; }
+  .viewer-toggle button, .viewer-back {
+    font: inherit;
+    font-weight: 600;
+    border-radius: 6px;
+    padding: 7px 12px;
+    cursor: pointer;
+  }
+  .viewer-toggle button { background: #fff; color: var(--brand); border: 1px solid var(--line); }
+  .viewer-toggle button[aria-pressed="true"] { background: var(--brand-pale); border-color: var(--brand); }
+  .viewer-back { background: var(--brand); color: #fff; border: 0; }
+  .viewer-back:hover { background: var(--brand-hover); }
+  .viewer img {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: calc(96vh - 60px);
+    object-fit: contain;
+    background: var(--surface);
+  }
+
+  /* Phones and narrow windows. */
+  @media (max-width: 640px) {
+    main { width: 100%; margin: 0; border: 0; border-radius: 0; }
+    .shots-grid { grid-template-columns: minmax(0, 1fr); }
+    .prompt-box { flex-direction: column; align-items: stretch; padding: 12px; }
+    button.copy { width: 100%; padding: 11px 14px; }
+    dialog.viewer { width: 100vw; max-height: 100dvh; height: 100dvh; border-radius: 0; margin: 0; }
+    dialog.viewer[open] { display: flex; flex-direction: column; background: var(--surface); }
+    .viewer-bar { background: #fff; }
+    .viewer-bar { flex-wrap: wrap; gap: 8px; }
+    .viewer-caption { flex-basis: 100%; white-space: normal; }
+    .viewer-back { margin-left: auto; }
+    .viewer img { margin: auto 0; max-height: calc(100dvh - 110px); }
+  }
 </style>
 </head>
 <body>
@@ -98,41 +168,100 @@
 
   <h2>Before you start</h2>
   <ol>
-    <li>Open <strong>Chrome (lab app)</strong>. The second tab shows the app at <code class="inline">localhost:3000</code>.</li>
+    <li>Click <strong>Full screen</strong> (top center of the desktop).</li>
+    <li>In Chrome, open the second tab: the Floyds Bank portal at <code class="inline">localhost:3000</code>.</li>
+    <li>Click <strong>Log on</strong> (top right). Your email and password are already filled in: click <strong>Log on</strong> again. You land on the Overview page.</li>
     <li>Open <strong>VS Code (lab)</strong>. Claude Code opens with it, ready to use; no sign-in needed.</li>
   </ol>
 
   <h2>Steps</h2>
-  <p>Copy each prompt into Claude Code and approve its changes. Start a new conversation for each step.</p>
+  <p>Copy each prompt into Claude Code and approve its changes.</p>
 
   <div class="prompt">
     <div class="prompt-label">Prompt 1</div>
+    <p class="prompt-desc">Wires the Scout chat to the bank&#x27;s data. Check: click <strong>Ask Scout</strong> and pick a suggested question; you get an answer with a chart.</p>
     <div class="prompt-box"><code>Connect Scout to our bank&#x27;s data.</code><button class="copy" type="button">Copy</button></div>
+    <details class="shots"><summary>Before and after</summary>
+      <div class="shots-grid">
+        <figure><a href="lab-guide/step1-before.jpg"><img src="lab-guide/step1-before.jpg" alt="Prompt 1, before: Scout says it isn't connected yet" loading="lazy" width="800" height="500"></a><figcaption>Before: Scout says it isn't connected yet</figcaption></figure>
+        <figure><a href="lab-guide/step1-after.jpg"><img src="lab-guide/step1-after.jpg" alt="Prompt 1, after: Scout answers with a chart" loading="lazy" width="800" height="500"></a><figcaption>After: Scout answers with a chart</figcaption></figure>
+      </div>
+    </details>
   </div>
   <div class="prompt">
     <div class="prompt-label">Prompt 2</div>
+    <p class="prompt-desc">Replaces the Overview&#x27;s design spec with live figures. Check: reload <strong>Overview</strong>; change the region or period and the numbers update.</p>
     <div class="prompt-box"><code>Make the Overview page live.</code><button class="copy" type="button">Copy</button></div>
+    <details class="shots"><summary>Before and after</summary>
+      <div class="shots-grid">
+        <figure><a href="lab-guide/step2-before.jpg"><img src="lab-guide/step2-before.jpg" alt="Prompt 2, before: Overview shows the design spec" loading="lazy" width="800" height="500"></a><figcaption>Before: Overview shows the design spec</figcaption></figure>
+        <figure><a href="lab-guide/step2-after.jpg"><img src="lab-guide/step2-after.jpg" alt="Prompt 2, after: Overview shows live figures" loading="lazy" width="800" height="500"></a><figcaption>After: Overview shows live figures</figcaption></figure>
+      </div>
+    </details>
   </div>
   <div class="prompt">
     <div class="prompt-label">Prompt 3</div>
+    <p class="prompt-desc">Lists the bank&#x27;s Liveboards and opens each one inside the portal. Check: open <strong>Analytics</strong> and click a Liveboard.</p>
     <div class="prompt-box"><code>Show our Liveboards on the Analytics page and open each one embedded.</code><button class="copy" type="button">Copy</button></div>
+    <details class="shots"><summary>Before and after</summary>
+      <div class="shots-grid">
+        <figure><a href="lab-guide/step3-before.jpg"><img src="lab-guide/step3-before.jpg" alt="Prompt 3, before: Analytics shows placeholder slots" loading="lazy" width="800" height="500"></a><figcaption>Before: Analytics shows placeholder slots</figcaption></figure>
+        <figure><a href="lab-guide/step3-after.jpg"><img src="lab-guide/step3-after.jpg" alt="Prompt 3, after: Analytics lists the bank's Liveboards" loading="lazy" width="800" height="500"></a><figcaption>After: Analytics lists the bank's Liveboards</figcaption></figure>
+      </div>
+    </details>
   </div>
   <div class="prompt">
     <div class="prompt-label">Prompt 4</div>
+    <p class="prompt-desc">Adds a <strong>View as table</strong> action to every chart&#x27;s menu. Check: open a Liveboard, click a chart&#x27;s <strong>&hellip;</strong> menu, then View as table.</p>
     <div class="prompt-box"><code>Add &quot;View as table&quot; to every chart.</code><button class="copy" type="button">Copy</button></div>
+    <details class="shots"><summary>Before and after</summary>
+      <div class="shots-grid">
+        <figure><a href="lab-guide/step4-before.jpg"><img src="lab-guide/step4-before.jpg" alt="Prompt 4, before: Chart menu, no table option" loading="lazy" width="800" height="500"></a><figcaption>Before: Chart menu, no table option</figcaption></figure>
+        <figure><a href="lab-guide/step4-after.jpg"><img src="lab-guide/step4-after.jpg" alt="Prompt 4, after: View as table opens the chart's data" loading="lazy" width="800" height="500"></a><figcaption>After: View as table opens the chart's data</figcaption></figure>
+      </div>
+    </details>
   </div>
   <div class="prompt">
     <div class="prompt-label">Prompt 5</div>
+    <p class="prompt-desc">Embeds the AI chat, with suggested questions, on its own page. Check: open <strong>Bankalytics AI</strong> and click a suggestion.</p>
     <div class="prompt-box"><code>Put Spotter on the Bankalytics AI page.</code><button class="copy" type="button">Copy</button></div>
+    <details class="shots"><summary>Before and after</summary>
+      <div class="shots-grid">
+        <figure><a href="lab-guide/step5-before.jpg"><img src="lab-guide/step5-before.jpg" alt="Prompt 5, before: the Bankalytics AI page with no prompts run" loading="lazy" width="800" height="500"></a><figcaption>Before: Bankalytics AI page, not connected yet</figcaption></figure>
+        <figure><a href="lab-guide/step5-after.jpg"><img src="lab-guide/step5-after.jpg" alt="Prompt 5, after: the AI chat embedded, with suggested questions" loading="lazy" width="800" height="500"></a><figcaption>After: AI chat embedded, with suggested questions</figcaption></figure>
+      </div>
+    </details>
   </div>
   <div class="prompt">
     <div class="prompt-label">Prompt 6</div>
+    <p class="prompt-desc">Gives the embedded analytics the portal&#x27;s fonts, greens, and cards. Check: reload with <strong>Cmd+Shift+R</strong>, then open <strong>Bankalytics AI</strong> and a Liveboard.</p>
     <div class="prompt-box"><code>Make the embedded analytics match our portal.</code><button class="copy" type="button">Copy</button></div>
+    <details class="shots"><summary>Before and after</summary>
+      <div class="shots-grid">
+        <figure><a href="lab-guide/step6-ai-before.jpg"><img src="lab-guide/step6-ai-before.jpg" alt="Prompt 6, before: Bankalytics AI with the default look" loading="lazy" width="800" height="500"></a><figcaption>Before: Bankalytics AI, default look</figcaption></figure>
+        <figure><a href="lab-guide/step6-ai-after.jpg"><img src="lab-guide/step6-ai-after.jpg" alt="Prompt 6, after: Bankalytics AI branded as Scout" loading="lazy" width="800" height="500"></a><figcaption>After: Bankalytics AI, branded as Scout</figcaption></figure>
+      </div>
+      <div class="shots-grid">
+        <figure><a href="lab-guide/step6-before.jpg"><img src="lab-guide/step6-before.jpg" alt="Prompt 6, before: Default look" loading="lazy" width="800" height="500"></a><figcaption>Before: Liveboard, default look</figcaption></figure>
+        <figure><a href="lab-guide/step6-after.jpg"><img src="lab-guide/step6-after.jpg" alt="Prompt 6, after: Portal fonts, greens, and cards" loading="lazy" width="800" height="500"></a><figcaption>After: Liveboard, portal fonts, greens, and cards</figcaption></figure>
+      </div>
+    </details>
   </div>
   <h2>Need help?</h2>
   <p>Raise your hand: an instructor can look at your desktop with you.</p>
 </main>
 
+<dialog class="viewer" id="viewer" aria-label="Screenshot">
+  <div class="viewer-bar">
+    <span class="viewer-caption" id="viewer-caption"></span>
+    <span class="viewer-toggle">
+      <button type="button" data-side="before" aria-pressed="false">Before</button>
+      <button type="button" data-side="after" aria-pressed="false">After</button>
+    </span>
+    <button type="button" class="viewer-back" id="viewer-back">&larr; Back to the guide</button>
+  </div>
+  <img id="viewer-img" alt="">
+</dialog>
 <script>
   function copyText(text) {
     if (navigator.clipboard && window.isSecureContext) {
@@ -165,6 +294,71 @@
         button.textContent = "Select it";
       });
     });
+  });
+
+  // Screenshot viewer: shows a screenshot large over the guide. Close it with
+  // "Back to the guide", Escape, a click outside the image, or the browser's Back button.
+  var viewer = document.getElementById("viewer");
+  var viewerImg = document.getElementById("viewer-img");
+  var viewerCaption = document.getElementById("viewer-caption");
+  var viewerFigures = [];
+
+  function showFigure(figure) {
+    var img = figure.querySelector("img");
+    viewerImg.src = figure.querySelector("a").getAttribute("href");
+    viewerImg.alt = img.alt;
+    var label = figure.closest(".prompt").querySelector(".prompt-label").textContent;
+    viewerCaption.textContent = label + " \u2014 " + figure.querySelector("figcaption").textContent;
+    viewerFigures.forEach(function (f, i) {
+      viewer.querySelectorAll(".viewer-toggle button")[i].setAttribute("aria-pressed", f === figure ? "true" : "false");
+    });
+  }
+
+  function openViewer(figure) {
+    viewerFigures = Array.prototype.slice.call(figure.closest(".shots-grid").querySelectorAll("figure"));
+    showFigure(figure);
+    if (!viewer.open) {
+      viewer.showModal();
+      history.pushState({ viewer: true }, "");
+    }
+  }
+
+  function closeViewer() {
+    if (!viewer.open) return;
+    if (history.state && history.state.viewer) {
+      history.back(); // the popstate handler closes the dialog
+    } else {
+      viewer.close();
+    }
+  }
+
+  document.querySelectorAll(".shots-grid figure a").forEach(function (link) {
+    link.addEventListener("click", function (event) {
+      event.preventDefault();
+      openViewer(link.closest("figure"));
+    });
+  });
+
+  viewer.querySelectorAll(".viewer-toggle button").forEach(function (button, i) {
+    button.addEventListener("click", function () {
+      if (viewerFigures[i]) showFigure(viewerFigures[i]);
+    });
+  });
+
+  document.getElementById("viewer-back").addEventListener("click", closeViewer);
+  viewer.addEventListener("cancel", function (event) {
+    event.preventDefault(); // Escape: close through history so Back stays in step
+    closeViewer();
+  });
+  viewer.addEventListener("click", function (event) {
+    if (event.target === viewer) closeViewer(); // click on the backdrop
+  });
+  viewer.addEventListener("keydown", function (event) {
+    if (event.key === "ArrowLeft" && viewerFigures[0]) showFigure(viewerFigures[0]);
+    if (event.key === "ArrowRight" && viewerFigures[1]) showFigure(viewerFigures[1]);
+  });
+  window.addEventListener("popstate", function () {
+    if (viewer.open) viewer.close();
   });
 </script>
 </body>
