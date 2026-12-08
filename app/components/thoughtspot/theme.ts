@@ -137,7 +137,8 @@ const variables: CustomCssVariables = {
   /* ── Liveboards ──────────────────────────────────────────────────────── */
 
   "--ts-var-liveboard-layout-background": surface,
-  "--ts-var-liveboard-header-background": white,
+  // The header (title row and filters) blends into the page: no white card.
+  "--ts-var-liveboard-header-background": surface,
   "--ts-var-liveboard-header-font-color": ink,
   "--ts-var-liveboard-header-action-button-font-color": brand[800],
   "--ts-var-liveboard-header-action-button-hover-color": brand[700],
