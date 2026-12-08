@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import { getOverviewData } from "@/lib/overview/data";
+import { lineHref } from "@/lib/overview/liveboards";
 import { isRegion, type OverviewData } from "@/lib/overview/types";
 import {
   SERIES,
@@ -227,6 +228,7 @@ export default async function OverviewLive({ searchParams }: { searchParams: Par
           <LobCard
             icon={<BusinessLineIcon line="current" className="size-5" />}
             name="Current accounts"
+            href={lineHref("current")}
             customers={productCount("Checking")}
             metric={t.checking}
             asOf={asOf}
@@ -239,6 +241,7 @@ export default async function OverviewLive({ searchParams }: { searchParams: Par
           <LobCard
             icon={<BusinessLineIcon line="savings" className="size-5" />}
             name="Savings"
+            href={lineHref("savings")}
             customers={productCount("Savings")}
             metric={t.savings}
             asOf={asOf}
@@ -251,6 +254,7 @@ export default async function OverviewLive({ searchParams }: { searchParams: Par
           <LobCard
             icon={<BusinessLineIcon line="cards" className="size-5" />}
             name="Credit cards"
+            href={lineHref("cards")}
             customers={productCount("Credit Card (Advantage)") + productCount("Credit Card (Platinum)")}
             customersLabel="cards held"
             metric={t.cardAdvantage + t.cardPlatinum}
@@ -424,6 +428,7 @@ function KpiTile({
 function LobCard({
   icon,
   name,
+  href = lineHref(),
   customers,
   customersLabel = "customers",
   metric,
@@ -438,6 +443,8 @@ function LobCard({
 }: {
   icon: ReactNode;
   name: string;
+  /** Where the tile links: its Liveboard if it has one, else the dashboard list. */
+  href?: string;
   customers: number;
   customersLabel?: string;
   metric: number;
@@ -454,7 +461,7 @@ function LobCard({
   return (
     <li>
       <Link
-        href="/analytics"
+        href={href}
         className="group flex h-full flex-col rounded-xl border border-line bg-white p-5 transition-all hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-lg hover:shadow-brand-900/5"
       >
         <div className="flex items-center justify-between">
