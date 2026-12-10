@@ -6,6 +6,7 @@ import { SpotterEmbed, useEmbedRef } from "@thoughtspot/visual-embed-sdk/react";
 import EmbedStatus from "../components/thoughtspot/EmbedStatus";
 import { logEmbedError, summarizeEmbedError } from "../components/thoughtspot/embedErrors";
 import { thoughtSpotReady } from "../components/thoughtspot/sdk";
+import { SPOTTER_CHAT_CONFIG } from "../components/thoughtspot/theme";
 
 // Module constants, so the embed's props are stable and the iframe isn't rebuilt.
 const EMBED_STYLE = { height: "100%", width: "100%" } as const;
@@ -113,6 +114,7 @@ export default function SpotterPanel({ modelId }: { modelId: string }) {
           updatedSpotterChatPrompt
           spotterExperienceVersion={SPOTTER_VERSION}
           spotterSidebarConfig={SIDEBAR_CONFIG}
+          spotterChatConfig={SPOTTER_CHAT_CONFIG}
           style={EMBED_STYLE}
           onError={handleError}
         />

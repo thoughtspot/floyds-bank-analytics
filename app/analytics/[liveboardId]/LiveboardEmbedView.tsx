@@ -15,6 +15,7 @@ import EmbedStatus from "../../components/thoughtspot/EmbedStatus";
 import { LIVEBOARD_PRERENDER } from "../../components/thoughtspot/LiveboardPrewarm";
 import { logEmbedError, summarizeEmbedError } from "../../components/thoughtspot/embedErrors";
 import { initThoughtSpot } from "../../components/thoughtspot/sdk";
+import { SPOTTER_CHAT_CONFIG, SPOTTER_VIZ_CONFIG } from "../../components/thoughtspot/theme";
 import {
   FETCH_ROWS,
   tableFromAnswerService,
@@ -158,6 +159,8 @@ export default function LiveboardEmbedView({
         spotterExperienceVersion={SPOTTER_VERSION}
         enableLiveboardDataCache
         enable2ColumnLayout
+        spotterViz={SPOTTER_VIZ_CONFIG}
+        spotterChatConfig={SPOTTER_CHAT_CONFIG}
         style={EMBED_STYLE}
         onError={handleError}
       />
