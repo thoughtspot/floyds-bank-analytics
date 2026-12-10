@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { findModelIdByName } from "@/lib/thoughtspot/rest";
 import { PRODUCT_NAME } from "../components/brand";
@@ -11,13 +12,13 @@ export const metadata: Metadata = {
   title: `${PRODUCT_NAME} AI`,
 };
 
-// Always looked up at request time: the model comes from the live analytics service.
-export const dynamic = "force-dynamic";
-
 const MODEL_NAME = "Banking";
 
 /** Looks up the Banking model on the server, then hands its id to the embed. */
 async function BankingChat() {
+  // Always looked up at request time: the model comes from the live analytics
+  // service. (Cache Components is on, so this replaces a "dynamic" segment config.)
+  await connection();
   let modelId: string | null = null;
   try {
     modelId = await findModelIdByName(MODEL_NAME);
