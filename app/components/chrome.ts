@@ -14,5 +14,5 @@ export function isMarketingPath(pathname: string) {
  * other full-screen route (an embedded Liveboard, for example) here.
  */
 export function isFullScreenPath(pathname: string) {
-  return /^\/ai\/?$/.test(pathname);
+  return /^\/ai\/?$/.test(pathname) || /^\/analytics\/[^/]+\/?$/.test(pathname);
 }

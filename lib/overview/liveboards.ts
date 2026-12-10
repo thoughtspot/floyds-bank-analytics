@@ -15,7 +15,7 @@ export type LiveboardLine = keyof typeof LINE_LIVEBOARDS;
  * Whether the embedded Liveboard route, /analytics/[liveboardId], exists.
  * Lab step 3 builds that route and sets this to true.
  */
-export const LIVEBOARD_ROUTE_READY = false;
+export const LIVEBOARD_ROUTE_READY = true;
 
 /**
  * Where a line-of-business tile links: its own embedded Liveboard once the

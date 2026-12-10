@@ -1,71 +1,54 @@
 import type { Metadata } from "next";
-import type { CSSProperties } from "react";
+import Link from "next/link";
+import { Suspense } from "react";
 import PageHeader from "../components/PageHeader";
 import { ChartIcon } from "../components/icons";
+import { isGuid, restClient } from "@/lib/thoughtspot/rest";
 
 export const metadata: Metadata = {
   title: "Analytics",
 };
 
-/**
- * The Analytics page before any Liveboards are connected: four empty slots,
- * drawn as an unbuilt wireframe (no fills, no brand colour, a construction
- * hatch) with the Overview's redline annotations, so it reads at a glance as
- * "not built yet". Lab prompt 3 replaces these placeholder tiles with the
- * Liveboards the signed-in user can see.
- */
-
-/** Annotation colour: the "designer's redline", shared with the Overview spec. */
-const INK = "#6d3fd1";
-/** Wireframe stroke. */
-const WIRE = "#b9c0bc";
-
-type Preview = "bars" | "line" | "donut" | "table";
-
-const DASHBOARDS: readonly {
+type LiveboardSummary = {
   id: string;
-  title: string;
+  name: string;
   description: string;
-  area: string;
-  preview: Preview;
-}[] = [
-  {
-    id: "LB-01",
-    title: "Portfolio Overview",
-    description: "Balances, income, and growth across every line of business.",
-    area: "Group",
-    preview: "bars",
-  },
-  {
-    id: "LB-02",
-    title: "Credit Card Performance",
-    description: "Spend by category, revolve rates, rewards, and arrears.",
-    area: "Cards",
-    preview: "line",
-  },
-  {
-    id: "LB-03",
-    title: "Deposit Trends",
-    description: "Current account and savings inflows, outflows, and rate sensitivity.",
-    area: "Deposits",
-    preview: "donut",
-  },
-  {
-    id: "LB-04",
-    title: "Customer Segments",
-    description: "Household profitability, product holding, and churn risk.",
-    area: "Customers",
-    preview: "table",
-  },
-];
-
-/** Diagonal construction hatch, drawn behind each empty thumbnail. */
-const HATCH: CSSProperties = {
-  backgroundImage:
-    "repeating-linear-gradient(-45deg, transparent 0 9px, rgba(120,130,125,0.13) 9px 10px)",
+  author: string;
+  modified: number | null;
 };
 
-const rise = (step: number): CSSProperties => ({ ["--rise-delay" as string]: `${step * 70}ms` });
+/** The Liveboards the lab user can see, most recently modified first. */
+async function listLiveboards(): Promise<LiveboardSummary[]> {
+  const api = await restClient();
+  const results = await api.searchMetadata({
+    metadata: [{ type: "LIVEBOARD" }],
+    sort_options: { field_name: "MODIFIED", order: "DESC" },
+    record_size: 100,
+  });
+  return results.flatMap((item) => {
+    const id = item.metadata_id ?? "";
+    if (!isGuid(id)) return [];
+    const header = (item.metadata_header ?? {}) as Record<string, unknown>;
+    const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
+    const modified = Number(header.modified);
+    return [
+      {
+        id,
+        name: item.metadata_name || text(header.name) || "Untitled Liveboard",
+        description: text(header.description),
+        author: text(header.authorDisplayName) || text(header.authorName) || "Unknown author",
+        modified: Number.isFinite(modified) && modified > 0 ? modified : null,
+      },
+    ];
+  });
+}
+
+const DATE = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  timeZone: "UTC",
+});
 
 export default function AnalyticsPage() {
   return (
@@ -77,152 +60,70 @@ export default function AnalyticsPage() {
         icon={<ChartIcon className="size-7" />}
       />
       <section className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="flex items-center gap-2 text-sm font-semibold text-muted">
-            <UnpluggedIcon className="size-4" />0 Liveboards connected
-            <span className="font-normal text-muted/70">· {DASHBOARDS.length} placeholders</span>
-          </p>
-          <p className="flex items-center gap-1.5 text-xs font-semibold" style={{ color: INK }}>
-            <span className="size-1.5 animate-pulse rounded-full" style={{ background: INK }} />
-            Your Liveboards will appear here once your data is connected
-          </p>
-        </div>
-
-        <div className="mt-4 rounded-2xl border border-dashed border-[#cdbdf3] bg-[#fbfaff] bg-[radial-gradient(circle,#e4dcfa_1px,transparent_1px)] [background-size:18px_18px] p-3 sm:p-5">
-          <ul
-            className="grid gap-x-5 gap-y-8 pt-2 sm:grid-cols-2"
-            aria-label="Placeholder Liveboards"
-          >
-            {DASHBOARDS.map(({ id, title, description, area, preview }, index) => (
-              <li
-                key={id}
-                aria-label={`${title}: placeholder, not connected`}
-                // A grey dashed outline: an empty slot, not a card.
-                style={{ ...rise(index), borderColor: WIRE }}
-                className="motion-rise relative flex flex-col rounded-xl border-2 border-dashed bg-white/80"
-              >
-                {/* Frame label, as in a design tool. */}
-                <span
-                  className="absolute -top-2.5 left-4 rounded px-1.5 py-px font-mono text-[10px] font-bold tracking-wide text-white"
-                  style={{ background: INK }}
-                >
-                  {id}
-                </span>
-                <span className="absolute -top-2.5 right-4 inline-flex items-center gap-1.5 rounded-full bg-white px-2 py-px text-[10px] font-semibold text-muted ring-1 ring-line">
-                  <span className="size-1.5 rounded-full ring-1 ring-muted" />
-                  Not connected
-                </span>
-
-                <div
-                  aria-hidden="true"
-                  className="m-3 mb-0 flex h-36 items-end rounded-t-lg px-6 pt-6"
-                  style={HATCH}
-                >
-                  <WireframePreview kind={preview} />
-                </div>
-                <div
-                  className="flex flex-1 flex-col border-t-2 border-dashed p-5"
-                  style={{ borderColor: WIRE }}
-                >
-                  <p className="text-xs font-bold uppercase tracking-[0.12em] text-muted/80">
-                    {area}
-                  </p>
-                  <h2 className="mt-1 text-lg font-bold tracking-tight text-muted">{title}</h2>
-                  <p className="mt-2 text-sm text-muted/80 italic">{description}</p>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </div>
+        <Suspense fallback={<p role="status" className="text-sm text-muted">Loading Liveboards…</p>}>
+          <LiveboardList />
+        </Suspense>
       </section>
     </>
   );
 }
 
-/** An outline-only sketch of the kind of Liveboard the slot is for: no fills, no colour. */
-function WireframePreview({ kind }: { kind: Preview }) {
-  const frame = "h-full w-full rounded-t-md border-2 border-b-0 border-dashed bg-white/70";
-  const dashed = { stroke: WIRE, strokeWidth: 2, strokeDasharray: "5 4", fill: "none" } as const;
-  if (kind === "bars") {
+async function LiveboardList() {
+  let liveboards: LiveboardSummary[];
+  try {
+    liveboards = await listLiveboards();
+  } catch (error) {
+    console.warn("[analytics] couldn't list Liveboards:", error instanceof Error ? error.message : error);
     return (
-      <div className={`${frame} flex items-end gap-2 px-5 pt-5`} style={{ borderColor: WIRE }}>
-        {[46, 62, 54, 78, 70, 88, 96].map((height, index) => (
-          <span
-            key={index}
-            className="flex-1 rounded-t border-2 border-b-0 border-dashed"
-            style={{ height: `${height}%`, borderColor: WIRE }}
-          />
-        ))}
-      </div>
+      <p role="alert" className="rounded-xl border border-red-200 bg-white p-5 text-sm text-ink">
+        Your Liveboards couldn’t be loaded. The analytics service isn’t available right now, so try again in a moment.
+      </p>
     );
   }
-  if (kind === "line") {
-    return (
-      <div className={`${frame} px-4 pt-4`} style={{ borderColor: WIRE }}>
-        <svg viewBox="0 0 200 80" preserveAspectRatio="none" className="h-full w-full">
-          <path
-            d="M0 70 L30 58 L60 62 L90 40 L120 44 L150 24 L200 12"
-            {...dashed}
-            vectorEffect="non-scaling-stroke"
-          />
-        </svg>
-      </div>
-    );
-  }
-  if (kind === "donut") {
-    return (
-      <div className={`${frame} flex items-center gap-6 px-6 pt-4`} style={{ borderColor: WIRE }}>
-        <svg viewBox="0 0 42 42" className="size-20">
-          <circle cx="21" cy="21" r="15.9" {...dashed} strokeWidth={5} />
-        </svg>
-        <div className="flex-1 space-y-2.5">
-          {[90, 64, 40].map((width, index) => (
-            <span
-              key={index}
-              className="block h-2 rounded-full border border-dashed"
-              style={{ width: `${width}%`, borderColor: WIRE }}
-            />
-          ))}
-        </div>
-      </div>
-    );
-  }
-  return (
-    <div className={`${frame} space-y-3 px-5 pt-5`} style={{ borderColor: WIRE }}>
-      {[0, 1, 2, 3].map((row) => (
-        <div key={row} className="flex items-center gap-3">
-          <span
-            className="h-2 w-1/3 rounded-full border border-dashed"
-            style={{ borderColor: WIRE }}
-          />
-          <span
-            className="h-2 flex-1 rounded-full border border-dashed"
-            style={{ borderColor: WIRE }}
-          />
-          <span
-            className="h-2 w-12 rounded-full border border-dashed"
-            style={{ borderColor: WIRE }}
-          />
-        </div>
-      ))}
-    </div>
-  );
-}
 
-/** A plug with its cable cut: nothing is connected yet. */
-function UnpluggedIcon({ className }: { className?: string }) {
+  if (liveboards.length === 0) {
+    return (
+      <p className="rounded-xl border border-line bg-white p-5 text-sm text-muted">
+        There are no Liveboards to show yet.
+      </p>
+    );
+  }
+
   return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={2}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      className={className}
-    >
-      <path d="M9 2v4M15 2v4M7 6h10v4a5 5 0 0 1-10 0V6zM12 15v2M12 20v2M3 3l18 18" />
-    </svg>
+    <>
+      <p className="text-sm font-semibold text-muted">
+        {liveboards.length} {liveboards.length === 1 ? "Liveboard" : "Liveboards"}
+      </p>
+      <ul className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3" aria-label="Liveboards">
+        {liveboards.map(({ id, name, description, author, modified }) => (
+          <li key={id} className="flex">
+            <Link
+              href={`/analytics/${id}`}
+              className="group flex w-full flex-col rounded-xl border border-line bg-white p-5 transition duration-150 hover:-translate-y-0.5 hover:border-brand-500 hover:shadow-lg hover:shadow-brand-700/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 active:translate-y-0 active:scale-[0.99] active:bg-brand-50"
+            >
+              <span className="w-fit rounded-md bg-brand-100 p-2 text-brand-700 transition group-hover:bg-brand-700 group-hover:text-white">
+                <ChartIcon className="size-5" />
+              </span>
+              <h2 className="mt-4 text-lg font-bold tracking-tight text-ink group-hover:text-brand-800">
+                {name}
+              </h2>
+              <p className="mt-2 line-clamp-3 flex-1 text-sm text-muted">
+                {description || "No description."}
+              </p>
+              <dl className="mt-4 flex flex-wrap justify-between gap-x-4 gap-y-1 border-t border-line pt-3 text-xs text-muted">
+                <div>
+                  <dt className="sr-only">Author</dt>
+                  <dd className="font-semibold">{author}</dd>
+                </div>
+                <div>
+                  <dt className="sr-only">Last updated</dt>
+                  <dd>{modified ? `Updated ${DATE.format(new Date(modified))}` : "Update date unknown"}</dd>
+                </div>
+              </dl>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }

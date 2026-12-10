@@ -1,4 +1,5 @@
 import "client-only";
+import { LIVEBOARD_LAYOUT_RULES } from "./layout-rules";
 
 const TOKEN_ROUTE = "/api/thoughtspot/token";
 
@@ -71,6 +72,7 @@ export function initThoughtSpot(username: string): Promise<void> {
       authType: AuthType.TrustedAuthTokenCookieless,
       username,
       getAuthToken,
+      customizations: { style: { customCSS: { rules_UNSTABLE: LIVEBOARD_LAYOUT_RULES } } },
     });
   })().catch((error: unknown) => {
     state.__thoughtSpotInit = null;
