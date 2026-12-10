@@ -243,8 +243,7 @@ export default function ScoutChat() {
             <div className="py-6">
               <p className="text-base font-bold text-ink">Hello, I&rsquo;m Scout.</p>
               <p className="mt-1 text-sm text-muted">
-                Ask me about deposits, cards, lending, customers, and more. I&rsquo;ll answer with
-                the figures and a chart. Here are a few ideas:
+                Ask me about deposits, cards, lending, customers, and more. Here are a few ideas:
               </p>
               <ul className="mt-5 space-y-2">
                 {STARTERS.map((starter) => (

@@ -9,10 +9,10 @@ export function isMarketingPath(pathname: string) {
 }
 
 /**
- * Pages whose content fills the viewport below the header (an embedded
- * Liveboard or the AI assistant). The footer is hidden there so the page
- * never scrolls.
+ * Pages whose content fills the viewport below the header, such as the AI
+ * assistant. The footer is hidden there so the page never scrolls; add any
+ * other full-screen route (an embedded Liveboard, for example) here.
  */
 export function isFullScreenPath(pathname: string) {
-  return /^\/analytics\/[^/]+\/?$/.test(pathname) || /^\/ai\/?$/.test(pathname);
+  return /^\/ai\/?$/.test(pathname) || /^\/analytics\/[^/]+\/?$/.test(pathname);
 }

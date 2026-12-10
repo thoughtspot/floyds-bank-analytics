@@ -11,15 +11,11 @@ import { useActionPolicy } from "../plans/actionPolicy";
 import { initThoughtSpot } from "./sdk";
 
 /**
- * One hidden Liveboard frame, shared by every embedded Liveboard. It loads the
- * analytics app and signs in while the user is still on another page, so
- * opening a Liveboard only navigates that warm frame. Each LiveboardEmbed with
- * the same preRenderConfig shows it on mount and hides it (instead of
- * destroying it) on unmount, so going back and opening another one stays fast.
- *
- * The frame is only reused when its action settings match the embed's, and
- * those follow the pricing plan, so each plan has its own frame: the id names
- * the plan (see actionPolicy.ts).
+ * The shared pre-render config. Both this component and every LiveboardEmbed
+ * pass it as preRenderConfig, which is what links them. The frame is only
+ * reused when its action settings match the embed's, and those follow the
+ * pricing plan, so each plan has its own frame: the id names the plan (see
+ * actionPolicy.ts). One object per plan, so the prop stays stable.
  */
 const PRERENDER_CONFIGS = new Map<string, { id: string }>();
 
@@ -32,10 +28,35 @@ export function liveboardPrerender(policyKey: string) {
   return config;
 }
 
+/**
+ * Keeps Liveboards warm. As soon as the portal opens, this loads and signs in
+ * one hidden Liveboard frame (no liveboardId yet). A LiveboardEmbed that has
+ * the same preRenderConfig takes that warm frame over when it mounts and
+ * navigates it to its own Liveboard, so there is no cold start. When it
+ * unmounts, it hides the frame instead of destroying it, and the next
+ * Liveboard opens in the same frame.
+ *
+ * Renders nothing until init has resolved, or if it fails (the embed on the
+ * Liveboard page shows that error itself).
+ */
 export default function LiveboardPrewarm({ username }: { username: string }) {
   const [ready, setReady] = useState(false);
   const policy = useActionPolicy();
   const frameRef = useEmbedRef<typeof LiveboardEmbed>();
+
+  useEffect(() => {
+    let cancelled = false;
+    initThoughtSpot(username)
+      .then(() => {
+        if (!cancelled) setReady(true);
+      })
+      .catch(() => {
+        // ThoughtSpotInit already logs init failures.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [username]);
 
   // When the plan changes, the old plan's frame is no longer used: remove it
   // rather than keep a hidden copy of the analytics app loaded (on unmount the
@@ -52,20 +73,8 @@ export default function LiveboardPrewarm({ username }: { username: string }) {
     };
   }, [ready, policy.key, frameRef]);
 
-  useEffect(() => {
-    let cancelled = false;
-    initThoughtSpot(username).then(
-      () => !cancelled && setReady(true),
-      () => {},
-    );
-    return () => {
-      cancelled = true;
-    };
-  }, [username]);
-
   if (!ready) return null;
-  // No liveboardId: the frame is warmed without a Liveboard and each
-  // LiveboardEmbed navigates it to its own.
+
   return (
     <PreRenderedLiveboardEmbed
       key={policy.key}

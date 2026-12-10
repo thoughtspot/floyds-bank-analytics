@@ -3,18 +3,23 @@
 import dynamic from "next/dynamic";
 import EmbedStatus from "../../components/thoughtspot/EmbedStatus";
 
-/** The embed uses browser-only APIs, so it never renders on the server. */
+// The SDK touches window, so the embed only loads in the browser.
 const LiveboardEmbedView = dynamic(() => import("./LiveboardEmbedView"), {
   ssr: false,
   loading: () => <EmbedStatus state="loading" />,
 });
 
-export default function LiveboardPanel({
+/** The full-height area that holds the embedded Liveboard. */
+export default function LiveboardFrame({
   liveboardId,
   username,
 }: {
   liveboardId: string;
   username: string;
 }) {
-  return <LiveboardEmbedView liveboardId={liveboardId} username={username} />;
+  return (
+    <div className="min-h-0 flex-1 bg-surface pt-3">
+      <LiveboardEmbedView liveboardId={liveboardId} username={username} />
+    </div>
+  );
 }

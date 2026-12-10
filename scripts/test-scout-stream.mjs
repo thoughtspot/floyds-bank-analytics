@@ -25,7 +25,7 @@ if (!response.ok || !response.body) {
   process.exit(1);
 }
 
-const counts = { status: 0, text: 0, done: 0, error: 0 };
+const counts = { status: 0, text: 0, discard: 0, chart: 0, done: 0, error: 0 };
 let reply = "";
 let errorMessage = "";
 let chunks = 0;
@@ -44,6 +44,9 @@ for await (const chunk of response.body) {
     counts[event.type] = (counts[event.type] ?? 0) + 1;
     if (event.type === "status") console.log(`[${elapsed()}] status: ${event.label}`);
     if (event.type === "text") reply += event.delta;
+    // Narration streamed before a tool call is taken back, as the chat does.
+    if (event.type === "discard") reply = "";
+    if (event.type === "chart") console.log(`[${elapsed()}] chart: ${event.chart.title || "(untitled)"}`);
     if (event.type === "error") errorMessage = event.message;
     if (event.type === "done") {
       console.log(`[${elapsed()}] done: transcript has ${event.transcript.length} messages`);
@@ -60,6 +63,16 @@ if (counts.error > 0) {
 }
 if (counts.done !== 1 || counts.text === 0) {
   console.error("FAIL: expected streamed text and exactly one done event");
+  process.exit(1);
+}
+const narration = reply.match(/\b(Let me|I'll|I will|Perfect!|Great!)/);
+if (narration) {
+  console.error(`FAIL: the reply shown still has narration ("${narration[0]}")`);
+  process.exit(1);
+}
+const hidden = reply.match(/thought\s?spot|spotter/i);
+if (hidden) {
+  console.error(`FAIL: the reply shown names "${hidden[0]}"`);
   process.exit(1);
 }
 console.log(`PASS in ${elapsed()}`);

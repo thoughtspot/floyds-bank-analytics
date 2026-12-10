@@ -7,6 +7,7 @@ import {
 } from "@/app/components/scout/protocol";
 import { runScoutTurn } from "@/lib/scout/agent";
 import { ScoutConfigError } from "@/lib/scout/config";
+import { whiteLabelEmitter } from "@/lib/scout/white-label";
 import { clientKey, createRateLimiter } from "@/lib/rate-limit";
 import { isSameOrigin } from "@/lib/request-guards";
 import { TokenServiceError } from "@/lib/thoughtspot/token-service";
@@ -129,10 +130,11 @@ export async function POST(request: Request) {
   const encoder = new TextEncoder();
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
-      const emit = (event: ScoutEvent) => {
+      // Everything streamed to the browser passes the white-label backstop.
+      const emit = whiteLabelEmitter((event: ScoutEvent) => {
         if (request.signal.aborted) return;
         controller.enqueue(encoder.encode(`${JSON.stringify(event)}\n`));
-      };
+      });
       try {
         await runScoutTurn({
           question: question.trim(),
