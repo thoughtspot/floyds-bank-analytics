@@ -2,7 +2,9 @@
 
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { CloseIcon, CollapseIcon, ExpandIcon, NewChatIcon, SendIcon, SparkleIcon } from "../icons";
+import { CloseIcon, CollapseIcon, ExpandIcon, LockIcon, NewChatIcon, SendIcon, SparkleIcon } from "../icons";
+import { limitReached, PLANS, useUsage } from "../plans/plans";
+import UsageMeter from "../plans/UsageMeter";
 import { useScout, type ScoutStatus } from "./ScoutProvider";
 import Markdown from "./Markdown";
 import type { ScoutMessage } from "./askScout";
@@ -32,7 +34,9 @@ const TRIGGER_SELECTOR = "[data-scout-trigger]";
  * closed, so its charts don't reload, and can widen for charts.
  */
 export default function ScoutChat() {
-  const { isOpen, isThinking, status, messages, closeChat, ask, newChat } = useScout();
+  const { isOpen, isThinking, status, messages, closeChat, ask, openPlans, newChat } = useScout();
+  const usage = useUsage();
+  const atLimit = limitReached(usage);
   const [draft, setDraft] = useState("");
   const [wide, setWide] = useState(false);
   const panelRef = useRef<HTMLElement>(null);
@@ -94,7 +98,40 @@ export default function ScoutChat() {
     scroller.scrollTo({ top, behavior: "smooth" });
   }, [latestQuestionId]);
 
-  function renderMessage({ id, role, content, charts, error }: ScoutMessage) {
+  function renderMessage({ id, role, content, charts, error, notice }: ScoutMessage) {
+    if (notice) {
+      return (
+        <div
+          key={id}
+          role="status"
+          className={`flex gap-3 rounded-xl border px-4 py-3 text-sm ${
+            notice === "limit"
+              ? "border-amber-200 bg-amber-50 text-amber-950"
+              : "border-brand-200 bg-brand-50 text-brand-950"
+          }`}
+        >
+          <span
+            className={`mt-0.5 h-fit rounded-md p-1 ${
+              notice === "limit" ? "bg-amber-200 text-amber-900" : "bg-brand-500 text-brand-950"
+            }`}
+          >
+            {notice === "limit" ? <LockIcon className="size-3.5" /> : <SparkleIcon className="size-3.5" />}
+          </span>
+          <div className="min-w-0">
+            <p>{content}</p>
+            {notice === "limit" && (
+              <button
+                type="button"
+                onClick={openPlans}
+                className="mt-1.5 text-sm font-bold text-brand-800 underline-offset-4 hover:underline"
+              >
+                See upgrade options →
+              </button>
+            )}
+          </div>
+        </div>
+      );
+    }
     if (role === "user") {
       return (
         <div key={id} data-question-id={id} className="flex justify-end">
@@ -126,8 +163,15 @@ export default function ScoutChat() {
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const question = draft;
+    if (atLimit) {
+      openPlans();
+      return;
+    }
     setDraft("");
-    void ask(question);
+    // Out of questions: keep it in the box for after an upgrade.
+    void ask(question).then((sent) => {
+      if (!sent) setDraft(question);
+    });
   }
 
   const iconButton =
@@ -229,6 +273,7 @@ export default function ScoutChat() {
       </div>
 
       <form onSubmit={handleSubmit} className="shrink-0 border-t border-line bg-white p-3 sm:p-4">
+        <UsageMeter onPlans={openPlans} className="mx-auto mb-3 max-w-3xl" />
         <div className="mx-auto flex max-w-3xl items-center gap-2">
           <label htmlFor="scout-chat-input" className="sr-only">
             Ask Scout a question
@@ -239,18 +284,31 @@ export default function ScoutChat() {
             type="text"
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
-            placeholder="Ask a question…"
+            placeholder={
+              atLimit
+                ? `You’ve used all your Scout questions on ${PLANS[usage.plan].name}`
+                : "Ask a question…"
+            }
             autoComplete="off"
             className="min-w-0 flex-1 rounded-lg border border-line bg-surface px-3.5 py-2.5 text-sm outline-none placeholder:text-muted focus:border-brand-600 focus:bg-white"
           />
-          <button
-            type="submit"
-            disabled={!draft.trim() || isThinking}
-            aria-label="Send question"
-            className="rounded-lg bg-brand-700 p-3 text-white transition-colors hover:bg-brand-800 disabled:opacity-40"
-          >
-            <SendIcon className="size-4" />
-          </button>
+          {atLimit ? (
+            <button
+              type="submit"
+              className="rounded-lg bg-brand-700 px-3.5 py-2.5 text-sm font-bold whitespace-nowrap text-white transition-colors hover:bg-brand-800"
+            >
+              Upgrade →
+            </button>
+          ) : (
+            <button
+              type="submit"
+              disabled={!draft.trim() || isThinking}
+              aria-label="Send question"
+              className="rounded-lg bg-brand-700 p-3 text-white transition-colors hover:bg-brand-800 disabled:opacity-40"
+            >
+              <SendIcon className="size-4" />
+            </button>
+          )}
         </div>
       </form>
     </aside>

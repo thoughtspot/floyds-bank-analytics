@@ -10,6 +10,11 @@ export type ScoutMessage = {
   charts?: ScoutChart[];
   /** Set on an assistant message whose turn failed. */
   error?: boolean;
+  /**
+   * A note from the portal rather than an answer: the plan's question limit
+   * was reached ("limit"), or an upgrade or plan review went through ("done").
+   */
+  notice?: "limit" | "done";
 };
 
 const ROUTE = "/api/scout";

@@ -9,6 +9,16 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import {
+  consumeQuestion,
+  formatQuestions,
+  limitReached,
+  PLANS,
+  planLabel,
+  usageStore,
+} from "../plans/plans";
+import type { UpgradeOutcome } from "../plans/UpgradeDialog";
+import { useUpgrade } from "../plans/UpgradeProvider";
 import ScoutChat from "./ScoutChat";
 import { askScout, type ScoutMessage } from "./askScout";
 import type { ScoutChart, TranscriptMessage } from "./protocol";
@@ -26,7 +36,13 @@ type ScoutContextValue = {
   messages: readonly ScoutMessage[];
   openChat: () => void;
   closeChat: () => void;
-  ask: (question: string) => Promise<void>;
+  /**
+   * Sends a question. Resolves false, sending nothing, when the plan's
+   * question allowance is used up (the upgrade flow opens instead).
+   */
+  ask: (question: string) => Promise<boolean>;
+  /** Opens the plans, telling the chat how an upgrade or booking went. */
+  openPlans: () => void;
   /** Clears the conversation, unless Scout is still answering. */
   newChat: () => void;
 };
@@ -52,10 +68,49 @@ export default function ScoutProvider({ children }: { children: ReactNode }) {
 
   const openChat = useCallback(() => setIsOpen(true), []);
   const closeChat = useCallback(() => setIsOpen(false), []);
+  const { open: openUpgrade } = useUpgrade();
+
+  const addNotice = useCallback((notice: "limit" | "done", content: string) => {
+    setMessages((prev) => [...prev, { id: crypto.randomUUID(), role: "assistant", content, notice }]);
+  }, []);
+
+  /** After an upgrade or a booking from the chat, Scout says what changed. */
+  const onUpgradeDone = useCallback(
+    (outcome: UpgradeOutcome) =>
+      addNotice(
+        "done",
+        outcome.kind === "upgrade"
+          ? `You’re on the ${planLabel(outcome.plan)} now, with ${
+              outcome.available === null
+                ? "unlimited questions"
+                : `${outcome.available.toLocaleString("en-GB")} questions`
+            } available. Ask away.`
+          : `Plan review booked with ${outcome.rep} on ${outcome.when.toLocaleDateString("en-GB", {
+              weekday: "long",
+              day: "numeric",
+              month: "long",
+            })} at ${outcome.when.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}. The invitation is in your inbox.`,
+      ),
+    [addNotice],
+  );
+
+  const openPlans = useCallback(
+    () => openUpgrade({ kind: limitReached(usageStore.get()) ? "limit" : "browse" }, onUpgradeDone),
+    [openUpgrade, onUpgradeDone],
+  );
 
   const ask = useCallback(async (question: string) => {
     const content = question.trim();
-    if (!content || busyRef.current) return;
+    if (!content || busyRef.current) return false;
+
+    // Each question uses one from the plan's monthly allowance. Out of
+    // questions: nothing is sent, and the upgrade flow opens.
+    if (!consumeQuestion()) {
+      setIsOpen(true);
+      openUpgrade({ kind: "limit" }, onUpgradeDone);
+      return false;
+    }
+    const lastQuestion = limitReached(usageStore.get());
     busyRef.current = true;
 
     const replyId = crypto.randomUUID();
@@ -119,8 +174,16 @@ export default function ScoutProvider({ children }: { children: ReactNode }) {
       }
       busyRef.current = false;
       setStatus(null);
+      if (lastQuestion) {
+        const plan = PLANS[usageStore.get().plan];
+        addNotice(
+          "limit",
+          `That was the last of your ${formatQuestions(plan.questions)} Scout questions on the ${planLabel(plan)} this month. Upgrade to keep asking, or talk to your relationship manager.`,
+        );
+      }
     }
-  }, []);
+    return true;
+  }, [openUpgrade, onUpgradeDone, addNotice]);
 
   const newChat = useCallback(() => {
     if (busyRef.current) return;
@@ -137,9 +200,10 @@ export default function ScoutProvider({ children }: { children: ReactNode }) {
       openChat,
       closeChat,
       ask,
+      openPlans,
       newChat,
     }),
-    [isOpen, status, messages, openChat, closeChat, ask, newChat],
+    [isOpen, status, messages, openChat, closeChat, ask, openPlans, newChat],
   );
 
   return (

@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  Action,
   CustomActionTarget,
   CustomActionsPosition,
   SpotterExperienceVersion,
@@ -11,7 +10,7 @@ import {
   type SpotterChatViewConfig,
   type SpotterVizConfig,
 } from "@thoughtspot/visual-embed-sdk";
-import { LiveboardEmbed } from "@thoughtspot/visual-embed-sdk/react";
+import { LiveboardEmbed, useEmbedRef } from "@thoughtspot/visual-embed-sdk/react";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import {
   FETCH_ROWS,
@@ -23,23 +22,14 @@ import {
 import { logEmbedError, summarizeEmbedError } from "../../components/thoughtspot/embedErrors";
 import { initThoughtSpot } from "../../components/thoughtspot/sdk";
 import EmbedStatus from "../../components/thoughtspot/EmbedStatus";
-import { LIVEBOARD_PRERENDER } from "../../components/thoughtspot/LiveboardPrewarm";
+import { liveboardPrerender } from "../../components/thoughtspot/LiveboardPrewarm";
+import { useActionPolicy } from "../../components/plans/actionPolicy";
+import { useRegisterLiveboardControls } from "./LiveboardControls";
 import TableDialog, { type TableDialogState } from "./TableDialog";
 
 // Module constants keep the embed's props stable, so the iframe is never rebuilt.
 
-/**
- * Hide Explore (Spotter's per-visualization analysis, Action.AskAi, stays
- * visible) and every TML action.
- */
-const HIDDEN_ACTIONS: Action[] = [
-  Action.Explore,
-  Action.TML,
-  Action.ExportTML,
-  Action.ImportTML,
-  Action.UpdateTML,
-  Action.EditTML,
-];
+// Hidden and disabled actions follow the pricing plan: see actionPolicy.ts.
 
 const VIEW_AS_TABLE_ID = "view-as-table";
 
@@ -123,6 +113,20 @@ export default function LiveboardEmbedView({
   const dialogRef = useRef<HTMLDialogElement>(null);
   // Results from a click the user has since closed or replaced are ignored.
   const latestRequest = useRef(0);
+  const policy = useActionPolicy();
+  const embedRef = useEmbedRef<typeof LiveboardEmbed>();
+  const registerControls = useRegisterLiveboardControls();
+
+  // The toolbar's Schedule, Share and Download PDF buttons act on this embed.
+  useEffect(() => {
+    if (!registerControls) return;
+    registerControls((event) => {
+      embedRef.current
+        ?.trigger(event)
+        ?.catch(() => console.warn(`[liveboard] ${event} could not be opened`));
+    });
+    return () => registerControls(null);
+  }, [registerControls, embedRef]);
 
   useEffect(() => {
     let active = true;
@@ -195,9 +199,12 @@ export default function LiveboardEmbedView({
   return (
     <div className="relative h-full">
       <LiveboardEmbed
+        // A new plan brings new menus: remount on the plan's own warm frame.
+        key={policy.key}
+        ref={embedRef}
         liveboardId={liveboardId}
-        preRenderConfig={LIVEBOARD_PRERENDER}
-        hiddenActions={HIDDEN_ACTIONS}
+        preRenderConfig={liveboardPrerender(policy.key)}
+        {...policy.props}
         customActions={CUSTOM_ACTIONS}
         updatedSpotterChatPrompt
         spotterExperienceVersion={SpotterExperienceVersion.SPOTTER_2026_11}

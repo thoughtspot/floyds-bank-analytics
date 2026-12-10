@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import AccountMenu from "./AccountMenu";
+import PlanBadge from "./plans/PlanBadge";
 import ScoutButton from "./scout/ScoutButton";
 import { Logo, PRODUCT_NAME } from "./brand";
 import { isMarketingPath } from "./chrome";
@@ -58,6 +59,7 @@ export default function SiteHeader() {
           })}
         </nav>
         <div className="ml-auto flex shrink-0 items-center gap-3">
+          <PlanBadge />
           <AccountMenu />
         </div>
         {/* Floats at the bottom right of the screen (rendered in a portal). */}

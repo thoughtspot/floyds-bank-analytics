@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { DEMO_USER as USER } from "./brand";
-import { ChevronDownIcon, LogOutIcon } from "./icons";
+import { CardIcon, ChevronDownIcon, LogOutIcon } from "./icons";
+import { PLANS, useUsage } from "./plans/plans";
+import { useUpgrade } from "./plans/UpgradeProvider";
 
 /**
  * The signed-in user's avatar: initials on a solid brand colour, the usual
@@ -28,6 +30,8 @@ export default function AccountMenu() {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const menuId = useId();
+  const { open: openPlans } = useUpgrade();
+  const { plan } = useUsage();
 
   useEffect(() => {
     if (!open) return;
@@ -82,6 +86,21 @@ export default function AccountMenu() {
             </span>
           </div>
           <div className="p-1.5">
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setOpen(false);
+                openPlans();
+              }}
+              className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-sm font-semibold text-ink transition-colors hover:bg-brand-50 hover:text-brand-900"
+            >
+              <CardIcon className="size-4 text-muted" />
+              <span className="flex-1">Plans &amp; billing</span>
+              <span className="rounded-full bg-brand-50 px-2 py-0.5 text-[11px] font-bold text-brand-800 ring-1 ring-brand-100">
+                {PLANS[plan].name}
+              </span>
+            </button>
             <Link
               role="menuitem"
               href="/"

@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
+import { Suspense, type ReactNode } from "react";
 import { getLiveboard, isGuid, type LiveboardSummary } from "@/lib/thoughtspot/liveboards";
 import { ArrowRightIcon } from "../../components/icons";
 import EmbedStatus from "../../components/thoughtspot/EmbedStatus";
+import { LiveboardActions, LiveboardControlsProvider } from "./LiveboardControls";
 import LiveboardPanel from "./LiveboardPanel";
 
 export const metadata: Metadata = {
@@ -59,8 +60,8 @@ async function LiveboardView({
   if (liveboard === null) notFound();
 
   return (
-    <>
-      <Toolbar title={liveboard?.name ?? "Liveboard"} />
+    <LiveboardControlsProvider>
+      <Toolbar title={liveboard?.name ?? "Liveboard"} actions={<LiveboardActions />} />
       {/* A 12px gap in the Liveboard's own background color, so its sticky
           header card isn't drawn flush against the toolbar. */}
       <div className="min-h-0 flex-1 bg-surface pt-3">
@@ -69,11 +70,11 @@ async function LiveboardView({
           username={process.env.TS_USERNAME ?? ""}
         />
       </div>
-    </>
+    </LiveboardControlsProvider>
   );
 }
 
-function Toolbar({ title }: { title: string }) {
+function Toolbar({ title, actions }: { title: string; actions?: ReactNode }) {
   return (
     <div className="flex h-12 shrink-0 items-center gap-3 border-b border-line bg-white px-4 sm:px-6">
       <Link
@@ -87,6 +88,7 @@ function Toolbar({ title }: { title: string }) {
         /
       </span>
       <h1 className="min-w-0 truncate text-sm font-bold text-ink">{title}</h1>
+      {actions}
     </div>
   );
 }
