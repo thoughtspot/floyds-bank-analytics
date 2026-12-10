@@ -101,6 +101,26 @@ const variables: CustomCssVariables = {
   "--ts-var-menu-selected-text-color": brand[700],
   "--ts-var-menu-seperator-background": line,
 
+  // Tabs outside the Liveboard's own tab bar (for example Include/Exclude in
+  // the filter dialog): same treatment as the portal nav, not the default blue.
+  "--ts-var-tab-color": muted,
+  "--ts-var-tab--hover-color": brand[800],
+  "--ts-var-tab--selected-color": ink,
+  "--ts-var-tab--selected-font-weight": "700",
+  "--ts-var-tab--selected-indicator-color": brand[500],
+  "--ts-var-tab--selected-indicator-height": "4px",
+  "--ts-var-tab--vertical--selected-indicator-color": brand[500],
+
+  // Checkboxes and lists (filter value pickers): green, not the default blue.
+  "--ts-var-checkbox-checked-color": brand[700],
+  "--ts-var-checkbox-active-color": brand[700],
+  "--ts-var-checkbox-hover-border": brand[500],
+  "--ts-var-checkbox-highlighted-hover-color": brand[50],
+  "--ts-var-list-hover-background": brand[50],
+  "--ts-var-list-selected-background": brand[100],
+  // The dot beside a filter in the filter dialog whose change isn't applied yet.
+  "--ts-var-unsaved-filter-indicator-color": brand[500],
+
   // Filter chips: white pills with a hairline border, like the portal's chips.
   "--ts-var-chip-border-radius": radius.pill,
   "--ts-var-chip-box-shadow": `inset 0 0 0 1px ${line}`,
@@ -250,6 +270,13 @@ export const EMBED_CUSTOMIZATIONS: CustomisationsInterface = {
         // it is a box-shadow, and no CSS variable controls it.
         ".pinboard-header-module__pinboardHeaderContainer, .pinboard-header-module__tabAndFilterWrapper": {
           "box-shadow": "none !important",
+        },
+        // Tertiary buttons with an icon and a label (for example "Add values in
+        // bulk" in the filter dialog): the label follows
+        // --ts-var-button--tertiary-color but the icon stays the default blue,
+        // and no CSS variable controls it.
+        ".button-module__backgroundLight.button-module__tertiary.button-module__buttonWithIcon.button-module__buttonWithText": {
+          color: "var(--ts-var-button--tertiary-color) !important",
         },
       },
     },
