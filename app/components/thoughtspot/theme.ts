@@ -161,8 +161,11 @@ const variables: CustomCssVariables = {
   "--ts-var-liveboard-header-background": surface,
   "--ts-var-liveboard-header-font-color": ink,
   "--ts-var-liveboard-header-action-button-font-color": brand[800],
-  "--ts-var-liveboard-header-action-button-hover-color": brand[700],
-  "--ts-var-liveboard-header-action-button-active-color": brand[900],
+  // Despite the "font color" wording in the SDK docs, these two are the hover
+  // and pressed BACKGROUNDS of the header buttons and of the tile action
+  // buttons (Scout, more): keep them pale so the green labels stay readable.
+  "--ts-var-liveboard-header-action-button-hover-color": brand[50],
+  "--ts-var-liveboard-header-action-button-active-color": brand[100],
   "--ts-var-liveboard-tile-background": white,
   "--ts-var-liveboard-tile-border-color": line,
   "--ts-var-liveboard-tile-border-radius": radius.card,
