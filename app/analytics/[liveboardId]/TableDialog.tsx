@@ -1,108 +1,104 @@
 "use client";
 
-import { useState, type MouseEvent, type Ref } from "react";
-import { AlertIcon, CloseIcon } from "../../components/icons";
-import {
-  MAX_ROWS,
-  formatCell,
-  sortRows,
-  type SortDirection,
-  type TableResult,
-} from "@/lib/table-data";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { formatCell, sortRows, type SortDirection, type TableResult } from "@/lib/table-data";
 
 export type TableDialogState =
+  | { status: "closed" }
   | { status: "loading"; title: string }
-  | { status: "ready"; title: string; table: TableResult }
+  | { status: "ready"; title: string; result: TableResult }
   | { status: "error"; title: string; message: string };
 
 /**
- * The "View as table" dialog: a native <dialog> the parent opens with
- * showModal() as soon as the action is clicked. Escape (the dialog's cancel),
- * the × button, and a click on the backdrop all close it.
+ * The "View as table" dialog: a native <dialog> opened with showModal(). It
+ * closes with the × button, Escape, or a click on the backdrop.
  */
 export default function TableDialog({
-  ref,
   state,
-  requestId,
   onClose,
 }: {
-  ref: Ref<HTMLDialogElement>;
-  state: TableDialogState | null;
-  /** Changes with every click, so sorting resets for each new table. */
-  requestId: number;
+  state: TableDialogState;
   onClose: () => void;
 }) {
-  function handleBackdropClick(event: MouseEvent<HTMLDialogElement>) {
-    // The dialog element itself only receives clicks outside the panel.
-    if (event.target === event.currentTarget) event.currentTarget.close();
-  }
+  const ref = useRef<HTMLDialogElement>(null);
+  const open = state.status !== "closed";
+
+  useEffect(() => {
+    const dialog = ref.current;
+    if (!dialog) return;
+    if (open && !dialog.open) dialog.showModal();
+    if (!open && dialog.open) dialog.close();
+  }, [open]);
 
   return (
     <dialog
       ref={ref}
-      onClose={onClose}
-      onClick={handleBackdropClick}
       aria-labelledby="table-dialog-title"
-      className="m-auto w-[min(960px,calc(100vw-2rem))] max-w-none rounded-xl p-0 text-ink shadow-2xl shadow-brand-950/30 backdrop:bg-brand-950/50 backdrop:backdrop-blur-[2px]"
+      onClose={onClose}
+      onClick={(event) => {
+        // A click on the backdrop lands on the dialog element itself.
+        if (event.target === event.currentTarget) onClose();
+      }}
+      className="m-auto w-[min(960px,calc(100vw-2rem))] max-h-[85dvh] overflow-hidden rounded-2xl border border-line bg-white p-0 text-ink shadow-2xl backdrop:bg-brand-950/50"
     >
-      <div className="flex max-h-[min(720px,calc(100dvh-4rem))] flex-col">
-        <header className="flex items-start gap-3 border-b border-line bg-white px-5 py-4">
-          <div className="min-w-0 flex-1">
-            <p className="text-xs font-bold tracking-[0.12em] text-brand-700 uppercase">
-              View as table
-            </p>
-            <h2 id="table-dialog-title" className="mt-0.5 truncate text-lg font-bold tracking-tight">
-              {state?.title ?? "Visualization data"}
-            </h2>
-            {state?.status === "ready" && (
-              <p className="mt-0.5 text-sm text-muted">
-                {state.table.truncated
-                  ? `First ${MAX_ROWS} rows`
-                  : `${state.table.rows.length} ${state.table.rows.length === 1 ? "row" : "rows"}`}
-                {" · "}
-                {state.table.columns.length}{" "}
-                {state.table.columns.length === 1 ? "column" : "columns"}
-              </p>
-            )}
-          </div>
-          <form method="dialog">
-            <button
-              type="submit"
-              aria-label="Close"
-              className="rounded-md p-1.5 text-muted transition-colors hover:bg-brand-50 hover:text-brand-900"
-            >
-              <CloseIcon className="size-5" />
-            </button>
-          </form>
-        </header>
-
-        <div className="min-h-48 flex-1 overflow-auto bg-surface">
-          {state?.status === "loading" && (
-            <div role="status" className="flex h-48 flex-col items-center justify-center gap-3 text-sm text-muted">
-              <span className="size-7 animate-spin rounded-full border-3 border-brand-200 border-t-brand-700" />
-              Loading data…
-            </div>
-          )}
-          {state?.status === "error" && (
-            <div role="alert" className="flex h-48 items-center justify-center p-6">
-              <p className="flex max-w-md items-start gap-2.5 text-sm text-ink">
-                <AlertIcon className="mt-0.5 size-5 shrink-0 text-loss" />
-                {state.message}
-              </p>
-            </div>
-          )}
-          {state?.status === "ready" && <DataTable key={requestId} table={state.table} />}
-        </div>
-      </div>
+      {open && <DialogBody state={state} onClose={onClose} />}
     </dialog>
   );
 }
 
-function DataTable({ table }: { table: TableResult }) {
-  const [sort, setSort] = useState<{ column: string; direction: SortDirection } | null>(null);
-  const rows = sort ? sortRows(table.rows, sort.column, sort.direction) : table.rows;
+function DialogBody({
+  state,
+  onClose,
+}: {
+  state: Exclude<TableDialogState, { status: "closed" }>;
+  onClose: () => void;
+}) {
+  return (
+    <div className="flex max-h-[85dvh] flex-col">
+      <header className="flex items-start justify-between gap-4 border-b border-line px-6 py-4">
+        <div className="min-w-0">
+          <h2 id="table-dialog-title" className="truncate text-lg font-semibold text-brand-900">
+            {state.title}
+          </h2>
+          {state.status === "ready" && state.result.truncated && (
+            <p className="mt-0.5 text-sm text-muted">First 100 rows</p>
+          )}
+        </div>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close"
+          className="-mr-2 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-2xl leading-none text-muted hover:bg-brand-100 hover:text-brand-900 focus-visible:outline-2 focus-visible:outline-brand-600"
+        >
+          ×
+        </button>
+      </header>
+      <div className="min-h-0 flex-1 overflow-auto">
+        {state.status === "loading" && (
+          <p role="status" className="px-6 py-10 text-center text-sm text-muted">
+            Loading the table…
+          </p>
+        )}
+        {state.status === "error" && (
+          <p role="alert" className="px-6 py-10 text-center text-sm text-ink">
+            {state.message}
+          </p>
+        )}
+        {state.status === "ready" && <DataTable result={state.result} />}
+      </div>
+    </div>
+  );
+}
 
-  function toggleSort(column: string) {
+function DataTable({ result }: { result: TableResult }) {
+  const [sort, setSort] = useState<{ column: string; direction: SortDirection } | null>(null);
+
+  const rows = useMemo(
+    () => (sort ? sortRows(result.rows, sort.column, sort.direction) : result.rows),
+    [result.rows, sort],
+  );
+
+  function toggle(column: string) {
     setSort((current) =>
       current?.column === column
         ? { column, direction: current.direction === "asc" ? "desc" : "asc" }
@@ -111,28 +107,29 @@ function DataTable({ table }: { table: TableResult }) {
   }
 
   return (
-    <table className="w-full border-separate border-spacing-0 text-left text-sm">
-      <thead>
+    <table className="w-full border-collapse text-sm">
+      <thead className="sticky top-0 bg-brand-50">
         <tr>
-          {table.columns.map((column) => {
+          {result.columns.map((column) => {
             const active = sort?.column === column.name;
             return (
               <th
                 key={column.name}
                 scope="col"
                 aria-sort={active ? (sort.direction === "asc" ? "ascending" : "descending") : "none"}
-                className="sticky top-0 z-10 border-b border-line bg-white p-0 font-semibold whitespace-nowrap"
+                className={`border-b border-line px-4 py-0 font-semibold text-brand-900 ${
+                  column.numeric ? "text-right" : "text-left"
+                }`}
               >
                 <button
                   type="button"
-                  onClick={() => toggleSort(column.name)}
-                  className={`flex w-full items-center gap-1 px-4 py-2.5 transition-colors hover:bg-brand-50 hover:text-brand-900 ${
-                    column.numeric ? "justify-end" : ""
-                  } ${active ? "text-brand-800" : "text-ink"}`}
+                  onClick={() => toggle(column.name)}
+                  className="w-full cursor-pointer whitespace-nowrap py-2.5 hover:text-brand-600 focus-visible:outline-2 focus-visible:outline-brand-600"
+                  style={{ textAlign: column.numeric ? "right" : "left" }}
                 >
                   {column.name}
-                  <span aria-hidden="true" className={`text-xs ${active ? "" : "text-line"}`}>
-                    {active && sort.direction === "desc" ? "▼" : "▲"}
+                  <span aria-hidden className="ml-1 inline-block w-3 text-xs">
+                    {active ? (sort.direction === "asc" ? "▲" : "▼") : ""}
                   </span>
                 </button>
               </th>
@@ -140,17 +137,15 @@ function DataTable({ table }: { table: TableResult }) {
           })}
         </tr>
       </thead>
-      <tbody className="bg-white">
+      <tbody>
         {rows.map((row, index) => (
-          <tr key={index} className="hover:bg-brand-50/60">
-            {table.columns.map((column) => (
+          <tr key={index} className="border-b border-line last:border-0 hover:bg-brand-50">
+            {result.columns.map((column) => (
               <td
                 key={column.name}
-                className={`border-b border-line px-4 py-2 whitespace-nowrap ${
-                  column.numeric ? "text-right tabular-nums" : ""
-                } ${row[column.name] === null ? "text-muted" : ""}`}
+                className={`px-4 py-2 ${column.numeric ? "text-right tabular-nums" : "text-left"}`}
               >
-                {row[column.name] === null ? "—" : formatCell(row[column.name], column)}
+                {formatCell(row[column.name] ?? null, column)}
               </td>
             ))}
           </tr>

@@ -1,28 +1,53 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { listLiveboards, type LiveboardSummary } from "@/lib/thoughtspot/liveboards";
 import PageHeader from "../components/PageHeader";
-import {
-  AlertIcon,
-  ArrowUpRightIcon,
-  ChartIcon,
-  ClockIcon,
-  GridIcon,
-  LayersIcon,
-} from "../components/icons";
+import { ChartIcon } from "../components/icons";
+import { isGuid, restClient } from "@/lib/thoughtspot/rest";
 
 export const metadata: Metadata = {
   title: "Analytics",
 };
 
-const UPDATED_FORMAT = new Intl.DateTimeFormat("en-GB", {
+type LiveboardSummary = {
+  id: string;
+  name: string;
+  description: string;
+  author: string;
+  modified: number | null;
+};
+
+/** The Liveboards the lab user can see, most recently modified first. */
+async function listLiveboards(): Promise<LiveboardSummary[]> {
+  const api = await restClient();
+  const results = await api.searchMetadata({
+    metadata: [{ type: "LIVEBOARD" }],
+    sort_options: { field_name: "MODIFIED", order: "DESC" },
+    record_size: 100,
+  });
+  return results.flatMap((item) => {
+    const id = item.metadata_id ?? "";
+    if (!isGuid(id)) return [];
+    const header = (item.metadata_header ?? {}) as Record<string, unknown>;
+    const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
+    const modified = Number(header.modified);
+    return [
+      {
+        id,
+        name: item.metadata_name || text(header.name) || "Untitled Liveboard",
+        description: text(header.description),
+        author: text(header.authorDisplayName) || text(header.authorName) || "Unknown author",
+        modified: Number.isFinite(modified) && modified > 0 ? modified : null,
+      },
+    ];
+  });
+}
+
+const DATE = new Intl.DateTimeFormat("en-GB", {
   day: "numeric",
   month: "short",
   year: "numeric",
-  hour: "2-digit",
-  minute: "2-digit",
-  timeZone: "Europe/London",
+  timeZone: "UTC",
 });
 
 export default function AnalyticsPage() {
@@ -31,137 +56,74 @@ export default function AnalyticsPage() {
       <PageHeader
         eyebrow="Dashboards"
         title="Analytics"
-        description="Explore Liveboards across current accounts, savings, cards, lending, and customers."
+        description="Explore curated Liveboards across current accounts, savings, cards, lending, and customers."
         icon={<ChartIcon className="size-7" />}
       />
       <section className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6">
-        <Suspense fallback={<LiveboardGridSkeleton />}>
-          <LiveboardGrid />
+        <Suspense fallback={<p role="status" className="text-sm text-muted">Loading Liveboards…</p>}>
+          <LiveboardList />
         </Suspense>
       </section>
     </>
   );
 }
 
-async function LiveboardGrid() {
+async function LiveboardList() {
   let liveboards: LiveboardSummary[];
   try {
     liveboards = await listLiveboards();
   } catch (error) {
-    console.error(
-      "[analytics] listing Liveboards failed:",
-      error instanceof Error ? error.message : "unknown error",
-    );
+    console.warn("[analytics] couldn't list Liveboards:", error instanceof Error ? error.message : error);
     return (
-      <div className="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-5 text-sm text-red-900">
-        <AlertIcon className="mt-0.5 size-5 shrink-0" />
-        <div>
-          <p className="font-bold">We couldn&rsquo;t load your Liveboards.</p>
-          <p className="mt-1">
-            Check the analytics settings in .env.local and that the token
-            service is reachable, then refresh the page.
-          </p>
-        </div>
-      </div>
+      <p role="alert" className="rounded-xl border border-red-200 bg-white p-5 text-sm text-ink">
+        Your Liveboards couldn’t be loaded. The analytics service isn’t available right now, so try again in a moment.
+      </p>
+    );
+  }
+
+  if (liveboards.length === 0) {
+    return (
+      <p className="rounded-xl border border-line bg-white p-5 text-sm text-muted">
+        There are no Liveboards to show yet.
+      </p>
     );
   }
 
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="flex items-center gap-2 text-sm font-semibold text-ink">
-          <GridIcon className="size-4 text-brand-700" />
-          {liveboards.length} {liveboards.length === 1 ? "Liveboard" : "Liveboards"}
-        </p>
-        <p className="flex items-center gap-1.5 text-sm text-muted">
-          <LayersIcon className="size-4" />
-          Most recently updated first
-        </p>
-      </div>
-
-      {liveboards.length === 0 ? (
-        <p className="mt-4 rounded-xl border border-line bg-white p-8 text-center text-muted">
-          No Liveboards are shared with you yet.
-        </p>
-      ) : (
-        <ul className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {liveboards.map((liveboard) => (
-            <li key={liveboard.id}>
-              <LiveboardTile liveboard={liveboard} />
-            </li>
-          ))}
-        </ul>
-      )}
-    </>
-  );
-}
-
-function LiveboardTile({ liveboard }: { liveboard: LiveboardSummary }) {
-  const initials = liveboard.author
-    .split(/\s+/)
-    .map((part) => part[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
-
-  return (
-    <Link
-      href={`/analytics/${liveboard.id}`}
-      className="group flex h-full flex-col rounded-xl border border-line bg-white p-5 shadow-[0_1px_2px_rgba(2,71,49,0.04)] transition-all duration-150 hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-lg hover:shadow-brand-900/5 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand-500 active:translate-y-0 active:scale-[0.99] active:shadow-sm"
-    >
-      <div className="flex items-start justify-between gap-3">
-        <span className="rounded-lg bg-brand-50 p-2 text-brand-700 ring-1 ring-brand-100 transition-colors group-hover:bg-brand-700 group-hover:text-white group-hover:ring-brand-700">
-          <ChartIcon className="size-5" />
-        </span>
-        <ArrowUpRightIcon className="size-4 text-muted transition-all group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-brand-700" />
-      </div>
-      <h2 className="mt-4 text-lg leading-snug font-bold tracking-tight text-ink group-hover:text-brand-900">
-        {liveboard.name}
-      </h2>
-      <p
-        className={`mt-1.5 line-clamp-2 flex-1 text-sm ${
-          liveboard.description ? "text-muted" : "text-muted/70 italic"
-        }`}
-      >
-        {liveboard.description || "No description"}
+      <p className="text-sm font-semibold text-muted">
+        {liveboards.length} {liveboards.length === 1 ? "Liveboard" : "Liveboards"}
       </p>
-      <div className="mt-5 flex items-center justify-between gap-3 border-t border-line pt-4 text-xs">
-        <span className="flex min-w-0 items-center gap-2">
-          <span
-            aria-hidden="true"
-            className="flex size-6 shrink-0 items-center justify-center rounded-full bg-brand-100 text-[10px] font-bold text-brand-800"
-          >
-            {initials}
-          </span>
-          <span className="truncate font-semibold text-ink">{liveboard.author}</span>
-        </span>
-        {liveboard.modified !== null && (
-          <span className="flex shrink-0 items-center gap-1 text-muted">
-            <ClockIcon className="size-3.5" />
-            <time dateTime={new Date(liveboard.modified).toISOString()}>
-              {UPDATED_FORMAT.format(liveboard.modified)}
-            </time>
-          </span>
-        )}
-      </div>
-    </Link>
-  );
-}
-
-function LiveboardGridSkeleton() {
-  return (
-    <div aria-busy="true" aria-label="Loading Liveboards">
-      <div className="h-5 w-32 animate-pulse rounded bg-line" />
-      <ul className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-        {[0, 1, 2, 3, 4, 5].map((index) => (
-          <li key={index} className="h-[196px] animate-pulse rounded-xl border border-line bg-white p-5">
-            <div className="size-9 rounded-lg bg-surface" />
-            <div className="mt-4 h-5 w-2/3 rounded bg-surface" />
-            <div className="mt-3 h-4 w-full rounded bg-surface" />
-            <div className="mt-2 h-4 w-4/5 rounded bg-surface" />
+      <ul className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3" aria-label="Liveboards">
+        {liveboards.map(({ id, name, description, author, modified }) => (
+          <li key={id} className="flex">
+            <Link
+              href={`/analytics/${id}`}
+              className="group flex w-full flex-col rounded-xl border border-line bg-white p-5 transition duration-150 hover:-translate-y-0.5 hover:border-brand-500 hover:shadow-lg hover:shadow-brand-700/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 active:translate-y-0 active:scale-[0.99] active:bg-brand-50"
+            >
+              <span className="w-fit rounded-md bg-brand-100 p-2 text-brand-700 transition group-hover:bg-brand-700 group-hover:text-white">
+                <ChartIcon className="size-5" />
+              </span>
+              <h2 className="mt-4 text-lg font-bold tracking-tight text-ink group-hover:text-brand-800">
+                {name}
+              </h2>
+              <p className="mt-2 line-clamp-3 flex-1 text-sm text-muted">
+                {description || "No description."}
+              </p>
+              <dl className="mt-4 flex flex-wrap justify-between gap-x-4 gap-y-1 border-t border-line pt-3 text-xs text-muted">
+                <div>
+                  <dt className="sr-only">Author</dt>
+                  <dd className="font-semibold">{author}</dd>
+                </div>
+                <div>
+                  <dt className="sr-only">Last updated</dt>
+                  <dd>{modified ? `Updated ${DATE.format(new Date(modified))}` : "Update date unknown"}</dd>
+                </div>
+              </dl>
+            </Link>
           </li>
         ))}
       </ul>
-    </div>
+    </>
   );
 }
