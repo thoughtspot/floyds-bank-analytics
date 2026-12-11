@@ -149,10 +149,11 @@ export default function SpotterPanel({ modelId }: { modelId: string }) {
             </button>
           ))}
         </div>
-        {/* The plan's question allowance, beside the starters on wide screens. */}
+        {/* The plan's question allowance, beside the starters from laptop widths up. */}
         <UsageMeter
+          compact
           onPlans={openPlans}
-          className="hidden w-80 shrink-0 border-l border-line py-1.5 pl-4 xl:flex"
+          className="hidden w-72 shrink-0 border-l border-line py-1.5 pl-4 lg:flex xl:w-80"
         />
       </div>
       <div className="relative min-h-0 w-full flex-1">

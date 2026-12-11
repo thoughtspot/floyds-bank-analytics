@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* Laptop-height windows (a browser on a 13–14" screen): the upgrade flow tightens up to fit. */
+@custom-variant short (@media (max-height: 959px));
+
 @theme inline {
   --font-sans: var(--font-figtree);
   --font-mono: var(--font-geist-mono);

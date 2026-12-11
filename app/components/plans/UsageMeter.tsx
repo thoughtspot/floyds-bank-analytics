@@ -2,8 +2,19 @@
 
 import { PLANS, useUsage } from "./plans";
 
-/** Scout's question allowance, above a chat's input (only while metering is on). */
-export default function UsageMeter({ onPlans, className = "" }: { onPlans: () => void; className?: string }) {
+/**
+ * Scout's question allowance, above a chat's input (only while metering is on).
+ * `compact` drops the plan name from the label, for narrow spots (the plan badge shows it).
+ */
+export default function UsageMeter({
+  onPlans,
+  className = "",
+  compact = false,
+}: {
+  onPlans: () => void;
+  className?: string;
+  compact?: boolean;
+}) {
   const usage = useUsage();
   if (!usage.enabled) return null;
   const plan = PLANS[usage.plan];
@@ -17,7 +28,7 @@ export default function UsageMeter({ onPlans, className = "" }: { onPlans: () =>
       <div className="min-w-0 flex-1">
         <div className="flex items-baseline justify-between gap-3">
           <span className="truncate font-semibold text-muted">
-            Scout questions · {plan.name}
+            Scout questions{compact ? "" : ` · ${plan.name}`}
           </span>
           <span
             className={`shrink-0 tabular-nums font-bold ${

@@ -86,7 +86,7 @@ export default function PlanBadge() {
           id={cardId}
           role="dialog"
           aria-label="Your plan"
-          className="motion-rise absolute right-0 z-40 mt-2 w-[22rem] overflow-hidden rounded-xl border border-line bg-white shadow-xl shadow-brand-900/10"
+          className="motion-rise absolute right-0 z-40 mt-2 max-h-[calc(100dvh-5rem)] w-[22rem] overflow-y-auto rounded-xl border border-line bg-white shadow-xl shadow-brand-900/10"
           style={{ ["--rise-delay" as string]: "0ms" }}
         >
           <div className="border-b border-line bg-surface/60 px-4 py-3">

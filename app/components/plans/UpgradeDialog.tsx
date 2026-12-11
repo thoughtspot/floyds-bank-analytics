@@ -55,7 +55,8 @@ const BUTTON =
 const PRIMARY = `${BUTTON} bg-brand-700 text-white hover:bg-brand-800`;
 const GHOST = `${BUTTON} border border-line bg-white text-ink hover:border-brand-300 hover:bg-brand-50`;
 const EYEBROW = "text-xs font-bold uppercase tracking-[0.14em] text-brand-600";
-const TITLE = "mt-1.5 text-2xl font-extrabold tracking-tight text-ink sm:text-[28px] sm:leading-tight";
+const TITLE =
+  "mt-1.5 text-2xl font-extrabold tracking-tight text-ink sm:text-[28px] sm:leading-tight sm:short:text-2xl";
 const INPUT =
   "w-full rounded-lg border border-line bg-white px-3 py-2.5 text-sm text-ink outline-none placeholder:text-muted focus:border-brand-600 focus:ring-2 focus:ring-brand-100";
 
@@ -103,7 +104,7 @@ export default function UpgradeDialog({
     <div
       // Clicks in the flow don't close Scout's chat behind it (see ScoutChat).
       data-scout-trigger
-      className="fixed inset-0 z-[70] flex items-start justify-center overflow-y-auto bg-brand-950/55 p-3 backdrop-blur-[2px] sm:items-center sm:p-6"
+      className="fixed inset-0 z-[70] flex items-start justify-center overflow-y-auto bg-brand-950/55 p-3 backdrop-blur-[2px] sm:items-center sm:p-6 sm:short:p-3"
       onClick={busy ? undefined : onClose}
     >
       <div
@@ -113,8 +114,14 @@ export default function UpgradeDialog({
         aria-modal="true"
         aria-label={`Upgrade your ${PRODUCT_NAME} plan`}
         onClick={(event) => event.stopPropagation()}
-        className={`motion-rise relative max-h-[calc(100dvh-1.5rem)] w-full overflow-y-auto rounded-2xl bg-white shadow-2xl shadow-brand-950/30 outline-none sm:max-h-[calc(100dvh-3rem)] ${
-          step === "plans" || step === "checkout" || step === "processing" ? "max-w-5xl" : "max-w-2xl"
+        // On laptop-height screens the whole dialog renders at 92%; its height cap is divided by
+        // the same factor so it still reaches the window's edge.
+        className={`motion-rise relative max-h-[calc(100dvh-1.5rem)] w-full overflow-y-auto rounded-2xl bg-white shadow-2xl shadow-brand-950/30 outline-none sm:max-h-[calc(100dvh-3rem)] sm:short:max-h-[calc((100dvh-1.5rem)/0.92)] sm:short:[zoom:0.92] ${
+          step === "plans" || step === "checkout" || step === "processing"
+            ? "max-w-5xl"
+            : step === "meeting"
+              ? "max-w-4xl"
+              : "max-w-2xl"
         }`}
         style={{ ["--rise-delay" as string]: "0ms" }}
       >
@@ -222,7 +229,7 @@ function PlansStep({
   const rep = firstName(account.repName);
 
   return (
-    <div className="p-5 sm:p-8">
+    <div className="p-5 sm:p-8 sm:short:px-7 sm:short:py-6">
       <p className={EYEBROW}>
         {wanted ? "Not in your plan" : atLimit && metered ? "Monthly limit reached" : "Plans & billing"}
       </p>
@@ -252,33 +259,35 @@ function PlansStep({
         )}
       </p>
 
-      {!wanted && metered && (
-        <div className="mt-5 max-w-xl">
-          <div className="h-2 overflow-hidden rounded-full bg-surface" aria-hidden="true">
-            <span
-              className={`block h-full rounded-full ${pct >= 100 ? "bg-loss" : "bg-brand-600"}`}
-              style={{ width: `${pct}%` }}
-            />
+      {/* Usage on the left, the billing cycle on the right: one row keeps the plans in view. */}
+      <div className="mt-5 flex flex-wrap items-end gap-x-10 gap-y-4 short:mt-4">
+        {!wanted && metered && (
+          <div className="max-w-xl min-w-64 flex-1">
+            <div className="h-2 overflow-hidden rounded-full bg-surface" aria-hidden="true">
+              <span
+                className={`block h-full rounded-full ${pct >= 100 ? "bg-loss" : "bg-brand-600"}`}
+                style={{ width: `${pct}%` }}
+              />
+            </div>
+            <div className="mt-1.5 flex flex-wrap justify-between gap-2 text-xs text-muted">
+              <span>
+                <strong className="text-ink">{usage.used.toLocaleString("en-GB")}</strong> of{" "}
+                {formatQuestions(current.questions)} questions used
+              </span>
+              <span>
+                Billing period {day(new Date(renews.getFullYear(), renews.getMonth() - 1, 1))} –{" "}
+                {day(new Date(renews.getTime() - 86_400_000))}
+              </span>
+            </div>
           </div>
-          <div className="mt-1.5 flex flex-wrap justify-between gap-2 text-xs text-muted">
-            <span>
-              <strong className="text-ink">{usage.used.toLocaleString("en-GB")}</strong> of{" "}
-              {formatQuestions(current.questions)} questions used
-            </span>
-            <span>
-              Billing period {day(new Date(renews.getFullYear(), renews.getMonth() - 1, 1))} –{" "}
-              {day(new Date(renews.getTime() - 86_400_000))}
-            </span>
-          </div>
+        )}
+        <div className="ml-auto flex items-center gap-3">
+          <span className="hidden text-xs text-muted sm:block">Prices exclude VAT</span>
+          <CycleToggle cycle={cycle} onCycle={onCycle} />
         </div>
-      )}
-
-      <div className="mt-6 flex items-center justify-between gap-3">
-        <CycleToggle cycle={cycle} onCycle={onCycle} />
-        <span className="hidden text-xs text-muted sm:block">Prices exclude VAT</span>
       </div>
 
-      <div className="mt-4 grid gap-4 md:grid-cols-3">
+      <div className="mt-6 grid gap-4 short:mt-5 md:grid-cols-3">
         {PLAN_ORDER.map((id) => {
           const plan = PLANS[id];
           const isCurrent = id === current.id;
@@ -289,7 +298,7 @@ function PlansStep({
           return (
             <article
               key={id}
-              className={`relative flex flex-col rounded-xl border p-5 ${
+              className={`relative flex flex-col rounded-xl border p-5 short:p-4 ${
                 isTarget && !isCurrent
                   ? "border-brand-600 bg-brand-50/50 shadow-lg shadow-brand-900/10 ring-1 ring-brand-600"
                   : "border-line bg-white"
@@ -306,20 +315,41 @@ function PlansStep({
                 </span>
               )}
               <h3 className="text-lg font-extrabold text-ink">{plan.name}</h3>
-              <p className="mt-0.5 min-h-10 text-xs text-muted">{plan.tagline}</p>
-              <p className="mt-3 flex items-baseline gap-1.5">
+              <p className="mt-0.5 min-h-10 text-xs text-muted short:min-h-8">{plan.tagline}</p>
+              <p className="mt-3 flex items-baseline gap-1.5 short:mt-2">
                 {price === null ? (
-                  <strong className="text-3xl font-extrabold tracking-tight text-ink">Custom</strong>
+                  <strong className="text-3xl font-extrabold tracking-tight text-ink short:text-[26px]">Custom</strong>
                 ) : (
                   <>
-                    <strong className="text-3xl font-extrabold tracking-tight text-ink">{gbp(price, false)}</strong>
+                    <strong className="text-3xl font-extrabold tracking-tight text-ink short:text-[26px]">
+                      {gbp(price, false)}
+                    </strong>
                     <span className="text-xs text-muted">
                       / month{cycle === "annual" ? ", billed annually" : ""}
                     </span>
                   </>
                 )}
               </p>
-              <ul className="mt-4 flex-1 space-y-2 text-sm">
+              <div className="mt-4 short:mt-3">
+                {isCurrent ? (
+                  <button type="button" className={`${GHOST} w-full`} disabled>
+                    Your plan
+                  </button>
+                ) : plan.monthly === null ? (
+                  <button type="button" className={`${GHOST} w-full`} onClick={onMeeting}>
+                    Talk to {rep}
+                  </button>
+                ) : below ? (
+                  <button type="button" className={`${GHOST} w-full`} disabled>
+                    Included in your plan
+                  </button>
+                ) : (
+                  <button type="button" className={`${PRIMARY} w-full`} onClick={onCheckout}>
+                    Upgrade to {plan.name} →
+                  </button>
+                )}
+              </div>
+              <ul className="mt-4 space-y-2 text-sm short:mt-3 short:space-y-1.5 short:text-[13px]">
                 {plan.features.map((feature) => (
                   <li key={feature} className="flex gap-2 text-ink">
                     <CheckIcon className="mt-0.5 size-4 shrink-0 text-brand-600" />
@@ -351,35 +381,16 @@ function PlansStep({
                   );
                 })}
               </ul>
-              <div className="mt-5">
-                {isCurrent ? (
-                  <button type="button" className={`${GHOST} w-full`} disabled>
-                    Your plan
-                  </button>
-                ) : plan.monthly === null ? (
-                  <button type="button" className={`${GHOST} w-full`} onClick={onMeeting}>
-                    Talk to {rep}
-                  </button>
-                ) : below ? (
-                  <button type="button" className={`${GHOST} w-full`} disabled>
-                    Included in your plan
-                  </button>
-                ) : (
-                  <button type="button" className={`${PRIMARY} w-full`} onClick={onCheckout}>
-                    Upgrade to {plan.name} →
-                  </button>
-                )}
-              </div>
             </article>
           );
         })}
       </div>
 
-      <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="mt-6 flex flex-col gap-3 short:mt-4 sm:flex-row sm:items-center sm:justify-between">
         <button
           type="button"
           onClick={onMeeting}
-          className="flex items-center gap-3 rounded-xl border border-line bg-surface/60 px-4 py-3 text-left text-sm transition-colors hover:border-brand-300 hover:bg-brand-50"
+          className="flex items-center gap-3 rounded-xl border border-line bg-surface/60 px-4 py-3 text-left short:py-2 text-sm transition-colors hover:border-brand-300 hover:bg-brand-50"
         >
           <RepAvatar name={account.repName} />
           <span className="text-muted">
@@ -497,103 +508,112 @@ function MeetingStep({
   };
 
   return (
-    <form className="p-5 sm:p-8" onSubmit={submit}>
+    <form className="p-5 sm:p-8 sm:short:px-7 sm:short:py-6" onSubmit={submit}>
       <BackButton onClick={onBack} />
       <p className={EYEBROW}>Talk to your relationship team</p>
       <h2 className={TITLE}>Book a plan review with {firstName(account.repName)}</h2>
 
-      <div className="mt-5 flex flex-wrap items-center gap-4 rounded-xl border border-line bg-surface/60 p-4">
-        <RepAvatar name={account.repName} large />
-        <div className="min-w-0 flex-1 leading-tight">
-          <p className="font-bold text-ink">{account.repName}</p>
-          <p className="mt-0.5 text-xs text-muted">{account.repTitle}</p>
-          <p className="mt-0.5 text-xs text-brand-700">{account.repEmail}</p>
+      {/* Two columns from lg up: when on the left, who and what on the right. */}
+      <div className="mt-5 grid gap-x-8 gap-y-5 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+        <div>
+          <div className="flex items-center gap-4 rounded-xl border border-line bg-surface/60 p-4">
+            <RepAvatar name={account.repName} large />
+            <div className="min-w-0 flex-1 leading-tight">
+              <p className="font-bold text-ink">{account.repName}</p>
+              <p className="mt-0.5 text-xs text-muted">{account.repTitle}</p>
+              <p className="mt-0.5 truncate text-xs text-brand-700">{account.repEmail}</p>
+              <p className="mt-1.5 flex items-center gap-1.5 text-xs text-muted">
+                <span className="size-2 shrink-0 rounded-full bg-brand-500" /> Usually replies within 2 business hours
+              </p>
+            </div>
+          </div>
+
+          <p className="mt-4 text-sm text-muted">
+            <strong className="text-ink">Plan review</strong> · 30 minutes · Video call (link in the invitation)
+          </p>
+
+          <fieldset className="mt-5">
+            <legend className="text-xs font-bold uppercase tracking-wide text-muted">Pick a day</legend>
+            <div className="mt-2 grid grid-cols-5 gap-2">
+              {days.map((date, index) => (
+                <button
+                  key={date.toISOString()}
+                  type="button"
+                  aria-pressed={index === dayIndex}
+                  onClick={() => {
+                    setDayIndex(index);
+                    setSlot(null);
+                  }}
+                  className={`flex flex-col items-center rounded-lg border py-2 text-xs transition-colors ${
+                    index === dayIndex
+                      ? "border-brand-700 bg-brand-700 text-white"
+                      : "border-line bg-white text-muted hover:border-brand-300"
+                  }`}
+                >
+                  <span>{day(date, { weekday: "short" })}</span>
+                  <strong className={`text-lg ${index === dayIndex ? "text-white" : "text-ink"}`}>{date.getDate()}</strong>
+                  <span>{day(date, { month: "short" })}</span>
+                </button>
+              ))}
+            </div>
+          </fieldset>
+
+          <fieldset className="mt-5">
+            <legend className="text-xs font-bold uppercase tracking-wide text-muted">
+              Available times <span className="font-normal normal-case">({zone})</span>
+            </legend>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {SLOTS.map((option, index) => {
+                const taken = slotTaken(days[dayIndex], index);
+                return (
+                  <button
+                    key={option}
+                    type="button"
+                    disabled={taken}
+                    aria-pressed={slot === option}
+                    onClick={() => setSlot(option)}
+                    className={`rounded-lg border px-3.5 py-2 text-sm font-semibold tabular-nums transition-colors disabled:cursor-not-allowed disabled:border-dashed disabled:text-muted/50 disabled:line-through ${
+                      slot === option
+                        ? "border-brand-700 bg-brand-50 text-brand-900 ring-1 ring-brand-700"
+                        : "border-line bg-white text-ink hover:border-brand-300"
+                    }`}
+                  >
+                    {option}
+                  </button>
+                );
+              })}
+            </div>
+          </fieldset>
         </div>
-        <p className="flex items-center gap-1.5 text-xs text-muted">
-          <span className="size-2 rounded-full bg-brand-500" /> Usually replies within 2 business hours
-        </p>
-      </div>
 
-      <p className="mt-4 text-sm text-muted">
-        <strong className="text-ink">Plan review</strong> · 30 minutes · Video call (link in the invitation)
-      </p>
-
-      <fieldset className="mt-5">
-        <legend className="text-xs font-bold uppercase tracking-wide text-muted">Pick a day</legend>
-        <div className="mt-2 grid grid-cols-5 gap-2">
-          {days.map((date, index) => (
-            <button
-              key={date.toISOString()}
-              type="button"
-              aria-pressed={index === dayIndex}
-              onClick={() => {
-                setDayIndex(index);
-                setSlot(null);
-              }}
-              className={`flex flex-col items-center rounded-lg border py-2 text-xs transition-colors ${
-                index === dayIndex
-                  ? "border-brand-700 bg-brand-700 text-white"
-                  : "border-line bg-white text-muted hover:border-brand-300"
-              }`}
-            >
-              <span>{day(date, { weekday: "short" })}</span>
-              <strong className={`text-lg ${index === dayIndex ? "text-white" : "text-ink"}`}>{date.getDate()}</strong>
-              <span>{day(date, { month: "short" })}</span>
+        <div className="flex flex-col gap-4">
+          <Field label="Attendees">
+            <input
+              className={INPUT}
+              value={attendees}
+              onChange={(event) => setAttendees(event.target.value)}
+              placeholder="you@company.co.uk, colleague@company.co.uk"
+            />
+          </Field>
+          <Field label="What would you like to cover?">
+            <textarea
+              className={`${INPUT} resize-none`}
+              rows={4}
+              value={agenda}
+              onChange={(event) => setAgenda(event.target.value)}
+            />
+          </Field>
+          <div className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-1">
+            <span className="text-sm text-muted">
+              {slot
+                ? `${day(days[dayIndex], { weekday: "long", day: "numeric", month: "long" })} at ${slot}`
+                : "Choose a time to continue"}
+            </span>
+            <button type="submit" className={PRIMARY} disabled={!slot || sending}>
+              {sending ? "Booking…" : "Book meeting →"}
             </button>
-          ))}
+          </div>
         </div>
-      </fieldset>
-
-      <fieldset className="mt-5">
-        <legend className="text-xs font-bold uppercase tracking-wide text-muted">
-          Available times <span className="font-normal normal-case">({zone})</span>
-        </legend>
-        <div className="mt-2 flex flex-wrap gap-2">
-          {SLOTS.map((option, index) => {
-            const taken = slotTaken(days[dayIndex], index);
-            return (
-              <button
-                key={option}
-                type="button"
-                disabled={taken}
-                aria-pressed={slot === option}
-                onClick={() => setSlot(option)}
-                className={`rounded-lg border px-3.5 py-2 text-sm font-semibold tabular-nums transition-colors disabled:cursor-not-allowed disabled:border-dashed disabled:text-muted/50 disabled:line-through ${
-                  slot === option
-                    ? "border-brand-700 bg-brand-50 text-brand-900 ring-1 ring-brand-700"
-                    : "border-line bg-white text-ink hover:border-brand-300"
-                }`}
-              >
-                {option}
-              </button>
-            );
-          })}
-        </div>
-      </fieldset>
-
-      <div className="mt-5 grid gap-4">
-        <Field label="Attendees">
-          <input
-            className={INPUT}
-            value={attendees}
-            onChange={(event) => setAttendees(event.target.value)}
-            placeholder="you@company.co.uk, colleague@company.co.uk"
-          />
-        </Field>
-        <Field label="What would you like to cover?">
-          <textarea className={INPUT} rows={3} value={agenda} onChange={(event) => setAgenda(event.target.value)} />
-        </Field>
-      </div>
-
-      <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
-        <span className="text-sm text-muted">
-          {slot
-            ? `${day(days[dayIndex], { weekday: "long", day: "numeric", month: "long" })} at ${slot}`
-            : "Choose a time to continue"}
-        </span>
-        <button type="submit" className={PRIMARY} disabled={!slot || sending}>
-          {sending ? "Booking…" : "Book meeting →"}
-        </button>
       </div>
     </form>
   );
@@ -630,7 +650,7 @@ function BookedStep({ meeting, onClose }: { meeting: { when: Date; attendees: st
   };
 
   return (
-    <div className="p-5 text-center sm:p-8">
+    <div className="p-5 text-center sm:p-8 sm:short:py-6">
       <DoneMark />
       <p className={`${EYEBROW} mt-4`}>Meeting booked</p>
       <h2 className={TITLE}>You’re all set with {firstName(account.repName)}.</h2>
@@ -824,7 +844,7 @@ function CheckoutStep({
   };
 
   return (
-    <form className="relative p-5 sm:p-8" onSubmit={submit} noValidate>
+    <form className="relative p-5 sm:p-8 sm:short:px-7 sm:short:py-6" onSubmit={submit} noValidate>
       {processing && (
         <div
           role="status"
@@ -847,11 +867,11 @@ function CheckoutStep({
       <p className={EYEBROW}>Upgrade to {target.name}</p>
       <h2 className={TITLE}>Checkout</h2>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
-        <section aria-label="Order summary" className="rounded-xl bg-surface p-5 ring-1 ring-line">
+      <div className="mt-6 grid gap-6 short:mt-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
+        <section aria-label="Order summary" className="rounded-xl bg-surface p-5 ring-1 ring-line short:p-4">
           <CycleToggle cycle={cycle} onCycle={onCycle} compact />
-          <h3 className="mt-4 text-xl font-extrabold text-ink">{target.name}</h3>
-          <ul className="mt-2 space-y-1.5 text-sm">
+          <h3 className="mt-4 text-xl font-extrabold text-ink short:mt-3">{target.name}</h3>
+          <ul className="mt-2 space-y-1.5 text-sm short:space-y-0.5 short:text-[13px]">
             {target.features.map((feature) => (
               <li key={feature} className="flex gap-2 text-ink">
                 <CheckIcon className="mt-0.5 size-4 shrink-0 text-brand-600" />
@@ -867,7 +887,7 @@ function CheckoutStep({
               </li>
             ))}
           </ul>
-          <dl className="mt-5 space-y-2 border-t border-line pt-4 text-sm">
+          <dl className="mt-5 space-y-2 border-t border-line pt-4 text-sm short:mt-3 short:space-y-1 short:pt-3">
             {q.lines.map((line) => (
               <div key={line.label} className="flex justify-between gap-4">
                 <dt className="text-muted">{line.label}</dt>
@@ -889,13 +909,13 @@ function CheckoutStep({
               <dd className="tabular-nums">{gbp(q.total)}</dd>
             </div>
           </dl>
-          <p className="mt-3 text-xs leading-relaxed text-muted">
+          <p className="mt-3 text-xs leading-relaxed text-muted short:mt-2">
             {q.then}. Your new allowance and features apply straight away. Change or cancel your plan any
             time from Plans & billing.
           </p>
         </section>
 
-        <section aria-label="Payment" className="space-y-4">
+        <section aria-label="Payment" className="space-y-4 short:space-y-3">
           <div className="flex items-center justify-between">
             <h3 className="font-extrabold text-ink">Payment</h3>
             <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-900">
@@ -1036,7 +1056,7 @@ function CheckoutStep({
           <button type="submit" className={`${PRIMARY} w-full py-3 text-base`} disabled={processing}>
             Pay {gbp(q.total)} and upgrade
           </button>
-          <p className="flex items-center justify-center gap-1.5 text-xs text-muted">
+          <p className="flex items-center justify-center gap-1.5 text-xs text-muted short:hidden">
             <LockIcon className="size-3.5" /> A demo checkout: nothing is charged, stored or sent.
           </p>
         </section>
@@ -1104,7 +1124,7 @@ function PaidStep({
 }) {
   const available = plan.questions === null ? null : Math.max(0, plan.questions - used);
   return (
-    <div className="p-5 text-center sm:p-8">
+    <div className="p-5 text-center sm:p-8 sm:short:py-6">
       <DoneMark />
       <p className={`${EYEBROW} mt-4`}>Payment successful</p>
       <h2 className={TITLE}>Welcome to the {planLabel(plan)}.</h2>
@@ -1144,7 +1164,7 @@ function BackButton({ onClick, disabled }: { onClick: () => void; disabled?: boo
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className="mb-3 text-sm font-semibold text-brand-700 hover:text-brand-900 disabled:opacity-40"
+      className="mb-3 text-sm font-semibold text-brand-700 hover:text-brand-900 disabled:opacity-40 short:mb-1.5"
     >
       ← Plans
     </button>
